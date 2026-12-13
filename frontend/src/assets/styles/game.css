@@ -1,0 +1,15 @@
+/* Game 实机风格样式入口（移植自 @endfield-ui/react/game.css）。 */
+@layer theme, base, components, utilities;
+
+@import "./game/animated-dialog/animated-dialog.css" layer(components);
+@import "./game/rounded-select/rounded-select.css" layer(components);
+@import "./game/rounded-button/rounded-button.css" layer(components);
+@import "./game/rounded-toggle/rounded-toggle.css" layer(components);
+@import "./game/rounded-switch/rounded-switch.css" layer(components);
+@import "./game/banner-alert/banner-alert.css" layer(components);
+@import "./game/full-width-alert/full-width-alert.css" layer(components);
+@import "./game/item-icon/item-icon.css" layer(components);
+@import "./game/item-card/item-card.css" layer(components);
+@import "./game/item-tooltip-card/item-tooltip-card.css" layer(components);
+@import "./game/item-hover-card/item-hover-card.css" layer(components);
+@import "./game/splash-screen/splash-screen.css" layer(components);

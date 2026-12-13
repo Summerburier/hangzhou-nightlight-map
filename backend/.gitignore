@@ -1,0 +1,8 @@
+/target
+/data/atlas.db*
+/data/static/
+.env
+.env.*
+!.env.example
+/data/mysql*/
+__pycache__/

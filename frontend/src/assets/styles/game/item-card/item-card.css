@@ -1,0 +1,425 @@
+/*
+ * 物品、武器、敌人的背景各有亮暗两张，跟着最近的主题走：变量挂在主题范围上，
+ * 靠继承取到最近的那一份（和 theme.css 的做法一样，反转块取相反的那一套）。
+ * 这是这一类的样式里唯一不以 `.ef-` 类起头的规则，只声明 `--ef-game-*` 变量。
+ * 这里声明的是出厂值（-default）。要换图，设不带 -default 的同名变量
+ * （--ef-game-itemcard-bg-item 等），不要改这几个。
+ *
+ * 本库不跟系统的暗色偏好：没写 data-theme 就是亮色，这里也一样。
+ */
+:root,
+[data-theme="light"] {
+  --ef-game-itemcard-bg-item-default: none;
+  --ef-game-itemcard-bg-weapon-default: none;
+  --ef-game-itemcard-bg-enemy-default: none;
+  --ef-game-itemcard-x-bg-item-default: none;
+  --ef-game-itemcard-x-bg-weapon-default: none;
+  --ef-game-itemcard-x-bg-enemy-default: none;
+}
+
+[data-theme="dark"] {
+  --ef-game-itemcard-bg-item-default: none;
+  --ef-game-itemcard-bg-weapon-default: none;
+  --ef-game-itemcard-bg-enemy-default: none;
+  --ef-game-itemcard-x-bg-item-default: none;
+  --ef-game-itemcard-x-bg-weapon-default: none;
+  --ef-game-itemcard-x-bg-enemy-default: none;
+}
+
+[data-theme="inverse"] {
+  --ef-game-itemcard-bg-item-default: var(--ef-game-itemcard-x-bg-item-default);
+  --ef-game-itemcard-bg-weapon-default: var(
+    --ef-game-itemcard-x-bg-weapon-default
+  );
+  --ef-game-itemcard-bg-enemy-default: var(
+    --ef-game-itemcard-x-bg-enemy-default
+  );
+}
+
+.ef-item-card {
+  box-sizing: border-box;
+  width: 112px;
+  max-width: 100%;
+  margin-inline: auto;
+}
+
+.ef-item-card[data-variant="inventory"] {
+  display: flex;
+  flex-direction: column;
+  gap: 4px;
+  width: 96px;
+}
+
+.ef-item-card-tile {
+  position: relative;
+  isolation: isolate;
+  overflow: hidden;
+  border-radius: 6px;
+}
+
+.ef-item-card-background,
+.ef-item-card-edge {
+  position: absolute;
+  inset: 0;
+  pointer-events: none;
+}
+
+.ef-item-card-background {
+  /* 图没了（被换成 none，或者关掉了官方图片）也有一块跟主题的底 */
+  background-color: var(--ef-surface-muted, #e6e6e6);
+  background-position: center;
+  background-size: cover;
+}
+
+.ef-item-card[data-kind="item"] .ef-item-card-background {
+  background-image: var(
+    --ef-game-itemcard-bg-item,
+    var(--ef-game-itemcard-bg-item-default)
+  );
+}
+
+.ef-item-card[data-kind="weapon"] .ef-item-card-background {
+  background-image: var(
+    --ef-game-itemcard-bg-weapon,
+    var(--ef-game-itemcard-bg-weapon-default)
+  );
+}
+
+.ef-item-card[data-kind="enemy"] .ef-item-card-background {
+  background-image: var(
+    --ef-game-itemcard-bg-enemy,
+    var(--ef-game-itemcard-bg-enemy-default)
+  );
+}
+
+.ef-item-card-art {
+  position: relative;
+  z-index: 10;
+  box-sizing: border-box;
+  aspect-ratio: 1;
+  padding: 4px 4px 12px;
+}
+
+.ef-item-card-icon {
+  width: 100%;
+  height: 100%;
+}
+
+.ef-item-card-fallback {
+  position: absolute;
+  inset: 0;
+  display: grid;
+  place-items: center;
+  color: rgb(255 255 255 / 70%);
+  font-family: monospace;
+  font-size: 12px;
+  text-transform: uppercase;
+  letter-spacing: 0.08em;
+}
+
+.ef-item-card-badges {
+  position: absolute;
+  top: 4px;
+  right: 4px;
+  z-index: 30;
+  display: flex;
+  flex-direction: column;
+  align-items: flex-end;
+  gap: 2px;
+  pointer-events: none;
+}
+
+.ef-item-card-strip {
+  position: absolute;
+  right: 0;
+  bottom: 0;
+  left: 0;
+  z-index: 20;
+  container-type: inline-size;
+  overflow: hidden;
+  padding: 12px 6px 6px;
+}
+
+.ef-item-card-edge {
+  background-image: linear-gradient(
+    to top,
+    color-mix(in srgb, var(--ef-surface, #fff) 62%, transparent),
+    transparent
+  );
+  background-size: 100% 100%;
+  background-repeat: no-repeat;
+  background-position: bottom;
+}
+
+.ef-item-card[data-rarity="1"] .ef-item-card-edge {
+  background-image: var(
+    --ef-game-itemcard-edge-1,
+    none
+  );
+}
+
+.ef-item-card[data-rarity="2"] .ef-item-card-edge {
+  background-image: var(
+    --ef-game-itemcard-edge-2,
+    none
+  );
+}
+
+.ef-item-card[data-rarity="3"] .ef-item-card-edge {
+  background-image: var(
+    --ef-game-itemcard-edge-3,
+    none
+  );
+}
+
+.ef-item-card[data-rarity="4"] .ef-item-card-edge {
+  background-image: var(
+    --ef-game-itemcard-edge-4,
+    none
+  );
+}
+
+.ef-item-card[data-rarity="5"] .ef-item-card-edge {
+  background-image: var(
+    --ef-game-itemcard-edge-5,
+    none
+  );
+}
+
+.ef-item-card[data-rarity="6"] .ef-item-card-edge {
+  background-image: var(
+    --ef-game-itemcard-edge-6,
+    none
+  );
+}
+
+.ef-item-card-strip-content {
+  position: relative;
+  display: flex;
+  justify-content: center;
+}
+
+.ef-item-card-name,
+.ef-item-card-count {
+  color: var(--ef-game-itemcard-ink, var(--ef-ink, #191919));
+  font-size: 14px;
+  font-weight: 700;
+  text-align: center;
+}
+
+.ef-item-card-name {
+  width: 100%;
+  overflow: hidden;
+  line-height: 17.5px;
+  text-overflow: ellipsis;
+  white-space: nowrap;
+}
+
+.ef-item-card-count {
+  color: var(
+    --ef-game-itemcard-count-color,
+    var(--ef-game-itemcard-ink, var(--ef-ink, #191919))
+  );
+  font-size: var(--ef-game-itemcard-count-size, 14px);
+  line-height: 1.25;
+  font-variant-numeric: tabular-nums;
+  transform: translateY(2px);
+}
+
+.ef-item-card-caption {
+  display: -webkit-box;
+  overflow: hidden;
+  -webkit-box-orient: vertical;
+  -webkit-line-clamp: 2;
+  color: var(--ef-game-itemcard-ink, var(--ef-ink, #191919));
+  font-size: 12px;
+  line-height: 15px;
+  text-align: center;
+}
+
+.ef-item-card-action {
+  display: block;
+  box-sizing: border-box;
+  width: fit-content;
+  max-width: 100%;
+  padding: 0;
+  border: 0;
+  border-radius: 6px;
+  background: transparent;
+  color: inherit;
+  font: inherit;
+  text-align: left;
+  cursor: pointer;
+}
+
+.ef-item-card-action[data-selected] {
+  outline: 2px solid
+    var(--ef-game-itemcard-accent, var(--ef-accent-ink, #d4bd00));
+  outline-offset: 2px;
+}
+
+.ef-item-card-action:disabled {
+  opacity: 0.45;
+  cursor: not-allowed;
+}
+
+.ef-item-card-disabled-reason {
+  display: block;
+  margin-top: 4px;
+  color: var(--ef-game-itemcard-muted, var(--ef-ink-secondary, #737373));
+  font-size: 12px;
+  line-height: 1.625;
+}
+
+.ef-item-card-link {
+  display: block;
+  width: fit-content;
+  max-width: 100%;
+  text-decoration: none;
+  transition: filter 150ms ease;
+}
+
+.ef-item-card-action:focus-visible,
+.ef-item-card-link:focus-visible {
+  border-radius: 6px;
+  outline: 2px solid var(--ef-game-itemcard-accent, var(--ef-focus, #373537));
+  outline-offset: 2px;
+}
+
+@media (hover: hover) {
+  .ef-item-card-link:hover,
+  .ef-item-card-action:enabled:hover {
+    filter: brightness(1.1);
+  }
+}
+
+@media (prefers-reduced-motion: reduce) {
+  .ef-item-card-link {
+    transition: none;
+  }
+}
+
+@media (forced-colors: active) {
+  .ef-item-card-tile {
+    border: 1px solid CanvasText;
+  }
+
+  .ef-item-card-background,
+  .ef-item-card-edge {
+    display: none;
+  }
+
+  .ef-item-card-name,
+  .ef-item-card-count {
+    color: CanvasText;
+  }
+
+  .ef-item-card-action:disabled {
+    color: GrayText;
+  }
+
+  .ef-item-card-action[data-selected] {
+    outline-color: Highlight;
+  }
+
+  .ef-item-card-action:focus-visible,
+  .ef-item-card-link:focus-visible {
+    outline-color: ButtonText;
+  }
+}
+
+/*
+ * 关掉官方图片：背景只剩那块底色；稀有度改成代码画的一条色带，颜色和详情卡标题的一样。
+ * 选择器里带上 [data-kind]，是为了压过上面按种类选背景的那三条。
+ */
+.ef-item-card[data-kind]
+  .ef-item-card-background:is(
+    [data-ef-game-images="off"],
+    [data-ef-game-images="off"] *
+  ) {
+  background-image: none;
+}
+
+.ef-item-card[data-rarity="1"]
+  .ef-item-card-edge:is(
+    [data-ef-game-images="off"],
+    [data-ef-game-images="off"] *
+  ) {
+  background-image:
+    linear-gradient(to top, #9b9b9b 0 3px, transparent 3px),
+    linear-gradient(
+      to top,
+      color-mix(in srgb, var(--ef-surface, #fff) 62%, transparent),
+      transparent
+    );
+}
+
+.ef-item-card[data-rarity="2"]
+  .ef-item-card-edge:is(
+    [data-ef-game-images="off"],
+    [data-ef-game-images="off"] *
+  ) {
+  background-image:
+    linear-gradient(to top, #abce42 0 3px, transparent 3px),
+    linear-gradient(
+      to top,
+      color-mix(in srgb, var(--ef-surface, #fff) 62%, transparent),
+      transparent
+    );
+}
+
+.ef-item-card[data-rarity="3"]
+  .ef-item-card-edge:is(
+    [data-ef-game-images="off"],
+    [data-ef-game-images="off"] *
+  ) {
+  background-image:
+    linear-gradient(to top, #26bbfd 0 3px, transparent 3px),
+    linear-gradient(
+      to top,
+      color-mix(in srgb, var(--ef-surface, #fff) 62%, transparent),
+      transparent
+    );
+}
+
+.ef-item-card[data-rarity="4"]
+  .ef-item-card-edge:is(
+    [data-ef-game-images="off"],
+    [data-ef-game-images="off"] *
+  ) {
+  background-image:
+    linear-gradient(to top, #9452fa 0 3px, transparent 3px),
+    linear-gradient(
+      to top,
+      color-mix(in srgb, var(--ef-surface, #fff) 62%, transparent),
+      transparent
+    );
+}
+
+.ef-item-card[data-rarity="5"]
+  .ef-item-card-edge:is(
+    [data-ef-game-images="off"],
+    [data-ef-game-images="off"] *
+  ) {
+  background-image:
+    linear-gradient(to top, #ffbb03 0 3px, transparent 3px),
+    linear-gradient(
+      to top,
+      color-mix(in srgb, var(--ef-surface, #fff) 62%, transparent),
+      transparent
+    );
+}
+
+.ef-item-card[data-rarity="6"]
+  .ef-item-card-edge:is(
+    [data-ef-game-images="off"],
+    [data-ef-game-images="off"] *
+  ) {
+  background-image:
+    linear-gradient(to top, #ff7100 0 3px, transparent 3px),
+    linear-gradient(
+      to top,
+      color-mix(in srgb, var(--ef-surface, #fff) 62%, transparent),
+      transparent
+    );
+}

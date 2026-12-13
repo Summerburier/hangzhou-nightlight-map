@@ -1,0 +1,397 @@
+/*
+ * endfield-ui 设计令牌（Vue 3 完整移植版）
+ * 兼容原有语义别名（--color-rule / --color-ink-muted / --color-map-*），
+ * 完整保留亮/暗/局部反转主题（[data-theme="inverse"]）、角色色、动效曲线与层叠令牌。
+ */
+
+@font-face {
+  font-family: "LXGW Neo XiHei";
+  src: url("@fontpkg/lxgw-neo-xi-hei/LXGWNeoXiHei.ttf") format("truetype");
+  font-display: swap;
+  font-weight: 400;
+}
+
+:root,
+[data-theme="light"] {
+  color-scheme: light;
+
+  /* 表面 */
+  --ef-surface: #f7f8fa;
+  --ef-surface-raised: #ffffff;
+  --ef-surface-sunken: #eceff3;
+  --ef-surface-muted: #e3e7ee;
+  --ef-surface-inverse: #191919;
+
+  /* 文字 */
+  --ef-ink: #181c22;
+  --ef-ink-secondary: #525b68;
+  --ef-ink-tertiary: #727c8c;
+  --ef-ink-disabled: #a5aebc;
+  --ef-ink-inverse: #ffffff;
+
+  /* 线 */
+  --ef-line: #d4dae3;
+  --ef-line-strong: #adb7c5;
+
+  /* 行动与选中 */
+  --ef-action: #fffa00;
+  --ef-action-pressed: #eeea00;
+  --ef-on-action: #191919;
+  --ef-accent-ink: #7a6400;
+  --ef-accent-ink-inverse: var(--ef-action);
+
+  /* 地图画布与浮标 */
+  --ef-map-surface: #dde5ed;
+  --ef-map-label: #f8fafcf0;
+
+  /* 中性控件 */
+  --ef-control: #383838;
+  --ef-control-hover: #484848;
+  --ef-control-pressed: #282828;
+  --ef-on-control: #eeeeee;
+
+  /* 按钮 */
+  --ef-button: #eef1f5;
+  --ef-button-hover: #dfe5ee;
+  --ef-button-pressed: #d1d9e5;
+  --ef-on-button: #181c22;
+
+  /* 禁用 */
+  --ef-disabled: #b3b3b3;
+  --ef-on-disabled: #626262;
+
+  /* 焦点与遮罩 */
+  --ef-focus: #191919;
+  --ef-scrim: rgb(0 0 0 / 0.5);
+
+  /* 状态（文本对比度 ≥ 4.5:1） */
+  --ef-danger: #de0909;
+  --ef-success: #007f43;
+  --ef-warning: #b74e00;
+  --ef-info: #25759f;
+
+  /* 相反主题缓存（供 [data-theme="inverse"] 继承） */
+  --ef-x-scheme: dark;
+  --ef-x-surface-raised: #1f1f1f;
+  --ef-x-surface-sunken: #000000;
+  --ef-x-surface-muted: #282828;
+  --ef-x-ink-secondary: #b3b3b3;
+  --ef-x-ink-disabled: #626262;
+  --ef-x-line: #383838;
+  --ef-x-line-strong: #626262;
+  --ef-x-button: rgb(255 255 255 / 0.2);
+  --ef-x-button-hover: rgb(255 255 255 / 0.3);
+  --ef-x-button-pressed: rgb(255 255 255 / 0.15);
+  --ef-x-on-button: #d9d9d9;
+  --ef-x-disabled: #282828;
+  --ef-x-focus: #fffa00;
+  --ef-x-scrim: rgb(0 0 0 / 0.7);
+  --ef-x-danger: #f74040;
+  --ef-x-success: #00d872;
+  --ef-x-warning: #fc6c00;
+  --ef-x-info: #2d8fc2;
+}
+
+[data-theme="dark"] {
+  color-scheme: dark;
+
+  --ef-surface: #1e2126;
+  --ef-surface-raised: #272b32;
+  --ef-surface-sunken: #16191d;
+  --ef-surface-muted: #323740;
+  --ef-surface-inverse: #fafafa;
+
+  --ef-ink: #f7f8fa;
+  --ef-ink-secondary: #c2c8d1;
+  --ef-ink-tertiary: #929aa6;
+  --ef-ink-disabled: #68707d;
+  --ef-ink-inverse: #191919;
+
+  --ef-line: #3e444f;
+  --ef-line-strong: #5d6573;
+
+  --ef-action: #fffa00;
+  --ef-action-pressed: #eeea00;
+  --ef-on-action: #191919;
+  --ef-accent-ink: #fffa00;
+  --ef-accent-ink-inverse: #6b5d00;
+
+  --ef-control: #383e48;
+  --ef-control-hover: #49505d;
+  --ef-control-pressed: #2b3038;
+  --ef-on-control: #f2f4f7;
+
+  --ef-button: rgb(255 255 255 / 0.16);
+  --ef-button-hover: rgb(255 255 255 / 0.25);
+  --ef-button-pressed: rgb(255 255 255 / 0.12);
+  --ef-on-button: #eef1f5;
+
+  --ef-disabled: #2c313a;
+  --ef-on-disabled: #6d7582;
+
+  --ef-focus: #fffa00;
+  --ef-scrim: rgb(0 0 0 / 0.7);
+
+  --ef-danger: #f74040;
+  --ef-success: #00d872;
+  --ef-warning: #fc6c00;
+  --ef-info: #2d8fc2;
+
+  /* 地图画布与浮标 */
+  --ef-map-surface: #141b20;
+  --ef-map-label: #1e242be8;
+
+  --ef-x-scheme: light;
+  --ef-x-surface-raised: #fafafa;
+  --ef-x-surface-sunken: #f2f2f2;
+  --ef-x-surface-muted: #e6e6e6;
+  --ef-x-ink-secondary: #626262;
+  --ef-x-ink-disabled: #b3b3b3;
+  --ef-x-line: #d9d9d9;
+  --ef-x-line-strong: #b3b3b3;
+  --ef-x-button: #383838;
+  --ef-x-button-hover: #484848;
+  --ef-x-button-pressed: #282828;
+  --ef-x-on-button: #eeeeee;
+  --ef-x-disabled: #b3b3b3;
+  --ef-x-focus: #191919;
+  --ef-x-scrim: rgb(0 0 0 / 0.5);
+  --ef-x-danger: #de0909;
+  --ef-x-success: #007f43;
+  --ef-x-warning: #b74e00;
+  --ef-x-info: #25759f;
+}
+
+:has(> [data-theme="inverse"]):not(
+  [data-theme="inverse"],
+  [data-theme="inverse"] *
+) {
+  --ef-x-surface: var(--ef-surface-inverse);
+  --ef-x-surface-inverse: var(--ef-surface);
+  --ef-x-ink: var(--ef-ink-inverse);
+  --ef-x-ink-inverse: var(--ef-ink);
+  --ef-x-accent-ink: var(--ef-accent-ink-inverse);
+  --ef-x-accent-ink-inverse: var(--ef-accent-ink);
+}
+
+[data-theme="inverse"] {
+  color-scheme: var(--ef-x-scheme);
+
+  --ef-surface: var(--ef-x-surface);
+  --ef-surface-raised: var(--ef-x-surface-raised);
+  --ef-surface-sunken: var(--ef-x-surface-sunken);
+  --ef-surface-muted: var(--ef-x-surface-muted);
+  --ef-surface-inverse: var(--ef-x-surface-inverse);
+
+  --ef-ink: var(--ef-x-ink);
+  --ef-ink-secondary: var(--ef-x-ink-secondary);
+  --ef-ink-disabled: var(--ef-x-ink-disabled);
+  --ef-ink-inverse: var(--ef-x-ink-inverse);
+
+  --ef-line: var(--ef-x-line);
+  --ef-line-strong: var(--ef-x-line-strong);
+
+  --ef-accent-ink: var(--ef-x-accent-ink);
+  --ef-accent-ink-inverse: var(--ef-x-accent-ink-inverse);
+
+  --ef-button: var(--ef-x-button);
+  --ef-button-hover: var(--ef-x-button-hover);
+  --ef-button-pressed: var(--ef-x-button-pressed);
+  --ef-on-button: var(--ef-x-on-button);
+
+  --ef-disabled: var(--ef-x-disabled);
+
+  --ef-focus: var(--ef-x-focus);
+  --ef-scrim: var(--ef-x-scrim);
+
+  --ef-danger: var(--ef-x-danger);
+  --ef-success: var(--ef-x-success);
+  --ef-warning: var(--ef-x-warning);
+  --ef-info: var(--ef-x-info);
+}
+
+@theme {
+  /* 中性阶 */
+  --color-white: #ffffff;
+  --color-black: #000000;
+  --color-neutral-0: #ffffff;
+  --color-neutral-50: #fafafa;
+  --color-neutral-100: #f2f2f2;
+  --color-neutral-200: #e6e6e6;
+  --color-neutral-300: #d9d9d9;
+  --color-neutral-400: #b3b3b3;
+  --color-neutral-500: #8a8a8a;
+  --color-neutral-600: #626262;
+  --color-neutral-700: #484848;
+  --color-neutral-800: #383838;
+  --color-neutral-850: #282828;
+  --color-neutral-900: #191919;
+  --color-neutral-950: #141414;
+
+  /* 信号黄 */
+  --color-signal: #fffa00;
+  --color-signal-pressed: #eeea00;
+  --color-signal-deep: #e6de01;
+  --color-signal-ink: #6b5d00;
+
+  /* 角色色（实机 HUD 分工） */
+  --color-notice: #fc6c00;
+  --color-gain: #bce41d;
+  --color-data: #2a84b4;
+  --color-region: #06a2a2;
+  --color-alert: #f62a2a;
+  --color-alert-fill: #de0909;
+  --color-alert-fill-hover: #c40808;
+  --color-alert-fill-pressed: #a80707;
+  --color-confirm: #00d872;
+  --color-special: #904ef0;
+
+  /* 稀有度色阶 */
+  --color-rarity-1: #24bafc;
+  --color-rarity-2: #904ef6;
+  --color-rarity-3: #fcba00;
+  --color-rarity-4: #fc6c00;
+
+  /* 注册色条 */
+  --color-reg-magenta: #ec008c;
+  --color-reg-cyan: #00aeef;
+  --color-reg-yellow: #fff200;
+
+  /* 地图专用色 */
+  --color-candidate: #4fe0c1;
+
+  /* 字体族 */
+  --font-sans: "MiSans", "LXGW Neo XiHei", "PingFang SC", "Microsoft YaHei", sans-serif;
+  --font-display: "Space Grotesk Variable", var(--font-sans);
+  --font-latin: "Outfit Variable", var(--font-sans);
+  --font-tech: "Space Grotesk Variable", var(--font-sans);
+  --font-mono: "JetBrains Mono Variable", var(--font-sans);
+
+  --text-xs: 0.875rem;
+  --text-sm: 0.9375rem;
+  --text-micro: 0.8125rem;
+  --text-micro--line-height: 1;
+  --text-ghost: clamp(4.5rem, 9.5vw, 11rem);
+  --text-ghost--line-height: 1;
+  --text-ghost--letter-spacing: -0.04em;
+
+  --tracking-ghost: -0.04em;
+  --tracking-label: 0.05em;
+
+  --breakpoint-desktop: 64rem;
+
+  /* 圆角与阴影（零偏移环境阴影） */
+  --radius-xs: 2px;
+  --radius-sm: 4px;
+  --radius-md: 6px;
+
+  --shadow-xs: 0 0 4px rgb(0 0 0 / 0.25);
+  --shadow-sm: 0 0 8px rgb(0 0 0 / 0.25);
+  --shadow-md: 0 0 12px rgb(0 0 0 / 0.35);
+  --shadow-lg: 0 0 24px rgb(0 0 0 / 0.45);
+  --shadow-rail: 0 0 12px rgb(0 0 0 / 0.16);
+
+  /* 动效时长与缓动（短、硬、无回弹） */
+  --ease-standard: ease;
+  --ease-emphasis: ease-in-out;
+  --ease-exit: ease-out;
+
+  --duration-instant: 50ms;
+  --duration-fast: 200ms;
+  --duration-base: 300ms;
+  --duration-slow: 400ms;
+  --duration-slower: 600ms;
+
+  --motion-shift: 4px;
+  --motion-shift-lg: 8px;
+
+  /* 母题尺寸 */
+  --cut-sm: 6px;
+  --cut-md: 10px;
+  --cut-lg: 16px;
+  --hatch-size: 6px;
+
+  /* 层叠 */
+  --z-float: 100;
+  --z-nav: 200;
+  --z-overlay: 300;
+  --z-toast: 400;
+  --z-loader: 1000;
+
+  /* 动画类 */
+  --animate-flicker: ef-flicker 600ms linear both;
+  --animate-fill: ef-fill 600ms ease-out both;
+  --animate-scroll-hint: ef-scroll-hint 1.4s ease-in-out infinite;
+  --animate-breathe: ef-breathe 2s ease-in-out infinite;
+  --animate-marquee: ui-scroll var(--marquee-duration, 20s) linear infinite;
+  --animate-spin: ef-spin 1s linear infinite;
+  --animate-spin-slow: ef-spin 60s linear infinite;
+  --animate-blink: ef-blink 1s step-end infinite;
+  --animate-slide-in: ef-slide-in 300ms ease-out both;
+  --animate-turn-in: ef-turn-in 300ms ease-out both;
+  --animate-fade-in: ef-fade-in 300ms ease-out both;
+  --animate-indeterminate: ef-indeterminate 1.2s linear infinite alternate;
+  --animate-indeterminate-y: ef-indeterminate-y 1.2s linear infinite alternate;
+  --animate-pulse: ef-pulse 2s ease-in-out infinite;
+  --animate-bracket-in: ef-bracket-in 200ms ease-out both;
+  --animate-shift-in: ef-shift-in 300ms ease-out both;
+  --animate-wipe-in: ef-wipe-in 300ms ease-out both;
+  --animate-panel-in: ef-panel-in 300ms ease-out both;
+  --animate-hud-in: ef-hud-in 400ms ease-out both;
+  --animate-menu-in: ef-menu-in 240ms ease-out both;
+  --animate-fade-out: ef-fade-out 200ms ease both;
+  --animate-wipe: ef-wipe 280ms ease-out both;
+  --animate-loading: ef-loading 1s ease-in-out infinite;
+  --animate-finish: ef-finish 500ms ease-out both;
+  --animate-splash-out: ef-splash-out 1100ms linear both;
+}
+
+/* 语义变量映射到 Tailwind v4 工具类（并保留 rule / ink-muted 兼容别名） */
+@theme inline {
+  --color-surface: var(--ef-surface);
+  --color-surface-raised: var(--ef-surface-raised);
+  --color-surface-sunken: var(--ef-surface-sunken);
+  --color-surface-muted: var(--ef-surface-muted);
+  --color-surface-inverse: var(--ef-surface-inverse);
+
+  --color-ink: var(--ef-ink);
+  --color-ink-secondary: var(--ef-ink-secondary);
+  --color-ink-muted: var(--ef-ink-secondary);
+  --color-ink-tertiary: var(--ef-ink-tertiary);
+  --color-ink-disabled: var(--ef-ink-disabled);
+  --color-ink-inverse: var(--ef-ink-inverse);
+
+  --color-line: var(--ef-line);
+  --color-line-strong: var(--ef-line-strong);
+  --color-rule: var(--ef-line);
+
+  --color-action: var(--ef-action);
+  --color-action-pressed: var(--ef-action-pressed);
+  --color-on-action: var(--ef-on-action);
+  --color-accent-ink: var(--ef-accent-ink);
+  --color-accent-ink-inverse: var(--ef-accent-ink-inverse);
+
+  --color-control: var(--ef-control);
+  --color-control-hover: var(--ef-control-hover);
+  --color-control-pressed: var(--ef-control-pressed);
+  --color-on-control: var(--ef-on-control);
+
+  --color-button: var(--ef-button);
+  --color-button-hover: var(--ef-button-hover);
+  --color-button-pressed: var(--ef-button-pressed);
+  --color-on-button: var(--ef-on-button);
+
+  --color-disabled: var(--ef-disabled);
+  --color-on-disabled: var(--ef-on-disabled);
+
+  --color-focus: var(--ef-focus);
+  --color-scrim: var(--ef-scrim);
+
+  --color-danger: var(--ef-danger);
+  --color-success: var(--ef-success);
+  --color-warning: var(--ef-warning);
+  --color-info: var(--ef-info);
+
+  --color-map-surface: var(--ef-map-surface);
+  --color-map-label: var(--ef-map-label);
+}

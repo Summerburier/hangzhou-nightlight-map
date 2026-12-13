@@ -1,0 +1,130 @@
+@layer theme, base, components, utilities;
+@import "tailwindcss/theme.css" layer(theme);
+@import "tailwindcss/preflight.css" layer(base);
+@import "./tokens.css";
+@import "./utilities.css";
+@import "tailwindcss/utilities.css" layer(utilities);
+
+@property --ef-splash-progress {
+  syntax: "<number>";
+  inherits: true;
+  initial-value: 0;
+}
+
+@property --ef-splash-percent {
+  syntax: "<integer>";
+  inherits: true;
+  initial-value: 0;
+}
+
+@layer base {
+  * { @apply box-border; }
+  html {
+    background: var(--ef-surface);
+    color: var(--ef-ink);
+    font-family: var(--font-sans);
+    font-size: 16px;
+    overflow: hidden;
+    -webkit-font-smoothing: antialiased;
+    -moz-osx-font-smoothing: grayscale;
+  }
+  body {
+    @apply m-0 min-w-80 overflow-hidden;
+    text-rendering: optimizeLegibility;
+  }
+  button, select, input { font: inherit; color: inherit; }
+  button, select { @apply cursor-pointer; }
+  button:disabled, input:disabled { @apply cursor-default; }
+  :where(button, select, input, a, [tabindex]):focus-visible {
+    outline: 2px solid var(--ef-focus);
+    outline-offset: 2px;
+  }
+  :where(p, h1, h2, h3, h4, dl, ul) { @apply m-0; }
+}
+
+@layer components {
+  .ef-splash-leave-active { @apply pointer-events-none animate-splash-out; }
+  .ef-splash-leave-active::after {
+    @apply absolute inset-0 origin-left animate-wipe bg-signal;
+    content: "";
+    animation-duration: 600ms;
+    animation-delay: 500ms;
+    animation-timing-function: cubic-bezier(1, 0, .7, 1);
+  }
+  .ef-splash-leave-active .ef-splash-fill { @apply animate-finish; }
+}
+
+@media (prefers-reduced-motion: reduce) {
+  *, *::before, *::after {
+    animation-duration: 0.01ms !important;
+    animation-iteration-count: 1 !important;
+    transition-duration: 0.01ms !important;
+    animation-delay: 0s !important;
+    transition-delay: 0s !important;
+    scroll-behavior: auto !important;
+  }
+  .ef-splash-leave-active,
+  .ef-splash-leave-active::after,
+  .ef-splash-leave-active .ef-splash-fill {
+    animation-duration: 1ms !important;
+    animation-delay: 0ms !important;
+  }
+}
+
+@keyframes ef-menu-in { from { opacity: 0; translate: 0 -4px; } }
+@keyframes ef-fade-out { to { opacity: 0; } }
+@keyframes ef-wipe { from { transform: scaleX(0); } to { transform: scaleX(1); } }
+@keyframes ef-loading { from { transform: translateY(-100%); } to { transform: translateY(255%); } }
+@keyframes ef-finish { from { height: 40%; } to { height: 100%; } }
+@keyframes ef-splash-out { 87% { opacity: 1; } to { opacity: 0; } }
+@keyframes ui-scroll { to { transform: translateX(calc(-50% - var(--marquee-gap) / 2)); } }
+@keyframes ef-scan { from { top: -35%; } to { top: 110%; } }
+@keyframes ef-flicker {
+  0% { opacity: 0; }
+  10% { opacity: 0.5; }
+  11% { opacity: 0; }
+  20% { opacity: 0.5; }
+  21% { opacity: 0; }
+  40% { opacity: 0.5; }
+  41% { opacity: 0; }
+  100% { opacity: 1; }
+}
+@keyframes ef-breathe { 0%, 100% { transform: scale(1); } 50% { transform: scale(1.2); } }
+@keyframes ef-blink { 50% { opacity: 0; } }
+@keyframes ef-spin { to { transform: rotate(1turn); } }
+@keyframes ef-spin-slow { to { transform: rotate(1turn); } }
+@keyframes ef-slide-in { from { transform: translateX(-100%); } to { transform: translateX(0); } }
+@keyframes ef-turn-in { from { transform: rotate(-45deg); } to { transform: rotate(0); } }
+@keyframes ef-fade-in { from { opacity: 0; } to { opacity: 1; } }
+@keyframes ef-panel-in { from { opacity: 0; transform: translateY(8px); } to { opacity: 1; transform: none; } }
+@keyframes ef-hud-in { from { opacity: 0; transform: scale(0.985); } to { opacity: 1; transform: none; } }
+@keyframes ef-fill { from { transform: scaleX(0); } to { transform: scaleX(1); } }
+@keyframes ef-indeterminate { from { transform: translateX(0); } to { transform: translateX(150%); } }
+@keyframes ef-indeterminate-y { from { transform: translateY(0); } to { transform: translateY(150%); } }
+@keyframes ef-pulse { 0%, 100% { opacity: 1; } 50% { opacity: 0.6; } }
+@keyframes ef-bracket-in {
+  from {
+    background-size:
+      0 var(--_w), var(--_w) 0,
+      0 var(--_w), var(--_w) 0,
+      0 var(--_w), var(--_w) 0,
+      0 var(--_w), var(--_w) 0;
+  }
+}
+@keyframes ef-shift-in {
+  from {
+    opacity: 0;
+    translate: var(--shift-x, 0) var(--shift-y, 0);
+  }
+}
+@keyframes ef-wipe-in {
+  from {
+    clip-path: inset(
+      calc(0px - var(--wipe-bleed, 0px)) 100%
+        calc(0px - var(--wipe-bleed, 0px)) calc(0px - var(--wipe-bleed, 0px))
+    );
+  }
+  to {
+    clip-path: inset(calc(0px - var(--wipe-bleed, 0px)));
+  }
+}
