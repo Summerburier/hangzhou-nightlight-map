@@ -33,8 +33,8 @@ const annual = computed(() => props.change
   : props.catalog.years.map(String))
 const labels = computed(() => props.frame ? months.value.map(item => item.label) : annual.value)
 const index = computed(() => labels.value.indexOf(props.frame?.label ?? (props.change ? props.pair : String(props.year))))
-const speed = ref('1500')
-const speeds = [{id:'2400',name:'慢速'},{id:'1500',name:'标准'},{id:'900',name:'快速'}]
+const speed = ref('1000')
+const speeds = [{id:'2000',name:'慢速'},{id:'1000',name:'标准'},{id:'500',name:'快速'}]
 const playing = ref(false)
 const dateList = ref<HTMLElement>()
 watch(index, position => {
