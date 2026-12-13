@@ -1,12 +1,30 @@
 <script setup lang="ts">
 import { computed, ref, watch, onBeforeUnmount } from 'vue'
-import { Button, IconButton, SegmentedControl, Slider, Tag } from '../ui'
+import { Button, IconButton, SegmentedControl, Select, Slider, Tag } from '../ui'
 import { ChevronLeft, ChevronRight } from './icons'
 import type { MapCatalog, MonthlyFrame } from '../../types/map'
 
 const props = defineProps<{ catalog: MapCatalog; change: boolean; year: number; pair: string; frame?: MonthlyFrame }>()
 const emit = defineEmits<{ year: [number]; pair: [string]; frame: [MonthlyFrame | undefined] }>()
 const months = computed(() => props.catalog.frames?.filter(item => item.group === (props.change ? 'difference' : 'monthly')) ?? [])
+function periodOf(item: MonthlyFrame) {
+  const { current_year, base_year, month } = item.stats
+  return current_year && base_year ? `${current_year} − ${base_year}` : (month || item.label).slice(0, 4)
+}
+function monthOf(item: MonthlyFrame) {
+  return (item.stats.month || item.label).replace(/月$/, '').slice(-2).padStart(2, '0')
+}
+const periods = computed(() => [...new Set(months.value.map(periodOf))].map(value => ({ value, label: value })))
+const activePeriod = computed(() => props.frame && periodOf(props.frame))
+const visibleMonths = computed(() => months.value.map((item, position) => ({ item, position }))
+  .filter(({ item }) => periodOf(item) === activePeriod.value))
+function switchYear(period: string) {
+  if (!props.frame) return
+  const month = monthOf(props.frame)
+  const group = months.value.filter(item => periodOf(item) === period)
+  const next = group.find(item => monthOf(item) === month) ?? group[0]
+  if (next) switchPeriod(next)
+}
 const pairs = computed(() => [...props.catalog.pairs].sort((a, b) => a.toYear - b.toYear || b.fromYear - a.fromYear))
 const summaries = computed(() => props.change && !props.frame
   ? pairs.value.filter(p => p.toYear - p.fromYear > 1) : [])
@@ -81,10 +99,30 @@ onBeforeUnmount(() => window.clearInterval(timer))
         :aria-pressed="pair === summary.id" @click="selectSummary(summary.id)">{{ summary.id }} · 跨年对比</Button>
       <small v-if="summary.id === catalog.defaultPair" class="text-xs text-ink-secondary">此时段可叠加夜光—生态关系与候选区</small>
     </div>
-    <div ref="dateList" class="atlas-scroll relative grid max-h-36 gap-1 overflow-y-auto" :class="change ? 'grid-cols-2' : frame ? 'grid-cols-3' : 'grid-cols-4'">
+    <template v-if="frame">
+      <div class="grid grid-cols-[auto_minmax(0,1fr)] items-center gap-3">
+        <span class="text-sm text-ink-secondary">{{ change ? '对比年份' : '观测年份' }}</span>
+        <Select size="sm" variant="outline" :label="change ? '对比年份' : '观测年份'" :items="periods"
+          :model-value="activePeriod" @update:model-value="value => switchYear(String(value))" />
+      </div>
+      <div class="grid grid-cols-4 gap-1.5" role="group" :aria-label="activePeriod">
+        <Button v-for="{ item, position } in visibleMonths" :key="item.filename" size="sm" grid-cell
+          :aria-label="item.label" :aria-pressed="index === position"
+          :variant="index === position ? 'action' : 'control'" @click="seek(position)">{{ monthOf(item) }}月</Button>
+      </div>
+      <div class="border-t border-line pt-2 text-xs text-ink-secondary">
+        <div class="flex flex-wrap items-baseline justify-between gap-x-2">
+          <span>全市{{ change ? '平均差值' : '平均亮度' }}</span>
+          <strong class="font-tech text-base text-ink">{{ Number(frame.stats.smooth_mean ?? frame.stats.mean_difference).toFixed(2) }}</strong>
+        </div>
+        <div class="flex flex-wrap justify-between gap-x-2">
+          <span>月度重建估计值</span><span class="whitespace-nowrap">nW·cm⁻²·sr⁻¹</span>
+        </div>
+      </div>
+    </template>
+    <div v-else ref="dateList" class="atlas-scroll relative grid max-h-36 gap-1 overflow-y-auto" :class="change ? 'grid-cols-2' : 'grid-cols-4'">
       <Button v-for="(label,position) in labels" :key="label" size="sm" grid-cell
         :variant="index === position ? 'action' : 'control'" :aria-pressed="index === position" @click="seek(position)">{{ label }}</Button>
     </div>
-    <small v-if="frame" class="text-xs text-ink-secondary">月度重建估计值 · 全市{{ change ? '平均差值' : '平均亮度' }} {{ Number(frame.stats.smooth_mean ?? frame.stats.mean_difference).toFixed(2) }} nW·cm⁻²·sr⁻¹</small>
   </div>
 </template>
