@@ -49,7 +49,7 @@ const means = computed(() => {
         </PanelRow>
       </PanelRows>
       <AccordionItem title="逐月观测与质量控制" class="min-w-0">
-        <div class="atlas-scroll max-h-80 min-w-0 overflow-y-auto tabular-nums"
+        <div class="atlas-scroll max-h-80 min-w-0 overflow-x-hidden overflow-y-auto tabular-nums"
           role="region" aria-label="逐月辐亮度" tabindex="0">
           <section v-for="item in months" :key="item.month" class="border-b border-line py-3 first:pt-0 last:border-0">
             <div class="flex flex-wrap items-baseline justify-between gap-x-2 gap-y-1">
@@ -72,7 +72,7 @@ const means = computed(() => {
 <style scoped>
 .monthly-readings {
   display: grid;
-  grid-template-columns: repeat(3, minmax(0, 1fr));
+  grid-template-columns: repeat(auto-fit, minmax(min(100%, 5.5rem), 1fr));
   gap: 0.5rem;
   padding: 0;
   margin-top: 0.5rem;
