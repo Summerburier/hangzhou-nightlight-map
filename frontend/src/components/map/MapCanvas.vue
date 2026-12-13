@@ -83,7 +83,6 @@ const tiles = new globalThis.Map<string, XYZ>()
 const basemapSources = new globalThis.Map<string, XYZ>()
 const annualLayerCache = new globalThis.Map<string, BaseLayer>()
 const warmAnnualKeys = new Set<string>()
-const loadedImages = new WeakSet<ImageStatic>()
 let detachImageListener: (() => void) | undefined
 interface CrossfadeState {
   prevLayer: BaseLayer
@@ -281,7 +280,6 @@ function thematicLayer(id: LayerId, value = '', opacity = 1, disableTransition =
       ? [118.345, 29.188833333333335, 120.72191666666666, 30.5665]
       : frame?.extent ?? props.catalog.extent
     const image = new ImageStatic({ projection: 'EPSG:4326', imageExtent: extent, url, interpolate: false })
-    image.on('imageloadend', () => loadedImages.add(image))
     image.on('imageloaderror', () => { loadFailed.value = true })
     return clipToCity(new ImageLayer({ opacity, source: image }))
   }
@@ -473,7 +471,7 @@ function syncSingleOverlay(
 ): { key: string; layer: BaseLayer } | null {
   if (!map) return current
   const enabled = props.overlays.includes(id)
-  const desiredKey = enabled ? `${props.catalog.version}|${props.pair}` : null
+  const desiredKey = enabled ? `${props.catalog.version}|${id === 'land-cover' ? props.catalog.landCoverYear : props.pair}` : null
 
   if (!desiredKey) {
     if (current) map.removeLayer(current.layer)
@@ -559,18 +557,20 @@ function cancelPrewarm() {
 
 function prewarmAnnualYears(activeKey: string) {
   cancelPrewarm()
-  if (props.frame || !map || props.mode !== 'annual' || !props.primaryVisible) return
+  if (props.frame || !map || props.mode === 'compare' || !props.primaryVisible) return
   prewarmTimer = window.setTimeout(() => {
     prewarmTimer = undefined
-    if (props.frame || !map || props.mode !== 'annual' || !props.primaryVisible) return
+    if (props.frame || !map || props.mode === 'compare' || !props.primaryVisible) return
 
     const spawned: { key: string; layer: BaseLayer }[] = []
-    for (const yr of props.catalog.years) {
-      const key = `${props.catalog.version}:${yr}`
+    const change = props.mode === 'change'
+    const values = change ? props.catalog.pairs.map(pair => pair.id) : props.catalog.years.map(String)
+    for (const value of values) {
+      const key = `${props.catalog.version}:${change ? 'change:' : ''}${value}`
       if (key === activeKey || warmAnnualKeys.has(key)) continue
       let layer = annualLayerCache.get(key)
       if (!layer) {
-        layer = thematicLayer('night-lights', String(yr), 0.001, true)
+        layer = thematicLayer(change ? 'night-light-change' : 'night-lights', value, 0.001, true)
         if (!layer) continue
         annualLayerCache.set(key, layer)
         map.addLayer(layer)
@@ -661,7 +661,7 @@ function syncPrimaryLayers() {
     clearNonAnnualPrimary()
     const nextKey = primaryKey()
     if (crossfade?.nextKey === nextKey) return
-    if (props.mode === 'change' || props.frame) cancelPrewarm()
+    cancelPrewarm()
     if (waitingColdNext) waitingColdNext.nextLayer.setVisible(false)
 
     // 若上一段淡入淡出尚未结束，保留其目标层作为本轮的稳态底帧并停止动画
@@ -698,9 +698,10 @@ function syncPrimaryLayers() {
         ? thematicLayer('night-light-change', props.pair, primaryOpacity, true)
         : thematicLayer('night-lights', String(props.year), primaryOpacity, true)
       if (nextLayer) {
-        if (annualLayerCache.size >= 16) {
+        const cacheLimit = props.catalog.years.length + props.catalog.pairs.length + 4
+        if (annualLayerCache.size >= cacheLimit) {
           for (const [key, cached] of annualLayerCache) {
-            if (!cached.getVisible() && (key.endsWith('.png') || key.includes(':change:'))) {
+            if (!cached.getVisible() && key.endsWith('.png')) {
               map.removeLayer(cached)
               annualLayerCache.delete(key)
               warmAnnualKeys.delete(key)
@@ -759,7 +760,7 @@ function syncPrimaryLayers() {
         const startTs = performance.now()
         const step = (now: number) => {
           if (seq !== swapSeq || crossfade !== state) return
-          const raw = Math.min(1, (now - startTs) / durationMs)
+          const raw = Math.max(0, Math.min(1, (now - startTs) / durationMs))
           state.progress = easeInOutCubic(raw)
           const targetAlpha = (props.layerOpacities['primary-light'] ?? 72) / 100
           applyCrossfadeAlphas(state, targetAlpha)
@@ -774,13 +775,13 @@ function syncPrimaryLayers() {
           nextLayer!.setOpacity(targetAlpha)
           stackLayers['primary-light'] = [nextLayer!]
           applyStackOrderAndOpacity()
+          prewarmAnnualYears(nextKey)
         }
         state.rafId = window.requestAnimationFrame(step)
       }
 
-      const source = nextLayer instanceof ImageLayer ? nextLayer.getSource() : undefined
-      const image = source instanceof ImageStatic ? source : undefined
-      if (image ? loadedImages.has(image) : warmAnnualKeys.has(nextKey)) {
+      const imageLayer = nextLayer instanceof ImageLayer ? nextLayer : undefined
+      if (!imageLayer && warmAnnualKeys.has(nextKey)) {
         beginCrossfade()
       } else {
         // 冷瓦片首次加载：旧年份保持满目标透明置顶，新年份低位静默拉取并就绪后立即平滑融合
@@ -791,10 +792,13 @@ function syncPrimaryLayers() {
         stackLayers['primary-light'] = [nextLayer, prevLayer]
         applyStackOrderAndOpacity()
 
-        if (image) {
-          // Keep the previous frame visible even when the request exceeds the tile timeout.
-          image.once('imageloadend', beginCrossfade)
-          detachImageListener = () => image.un('imageloadend', beginCrossfade)
+        if (imageLayer) {
+          // PNG decoding finishes before reprojection. Wait until OL has drawn this view.
+          const ready = () => {
+            if (seq === swapSeq) window.requestAnimationFrame(beginCrossfade)
+          }
+          imageLayer.once('postrender', ready)
+          detachImageListener = () => imageLayer.un('postrender', ready)
         } else {
           activeFinalizeSwap = beginCrossfade
           map.once('rendercomplete', beginCrossfade)
