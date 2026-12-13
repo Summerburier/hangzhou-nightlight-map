@@ -59,9 +59,9 @@ export function clearSavedDefaultBasemap(): void {
 }
 
 export const modes: { id: MapMode; code: string; name: string; shortName: string; description: string }[] = [
-  { id: 'change', code: '02', name: '夜光变化', shortName: '变化', description: '晚期减早期 · 蓝色减弱，琥珀色增强' },
-  { id: 'compare', code: '02-S', name: '双期卷帘', shortName: '卷帘', description: '拖动分界线，同图例比对两期夜光' },
   { id: 'annual', code: '01', name: '夜光分布', shortName: '分布', description: '按单一年度查看夜间灯光辐亮度' },
+  { id: 'change', code: '02', name: '夜光变化', shortName: '变化', description: '晚期减早期 · 蓝色减弱，琥珀色增强' },
+  { id: 'compare', code: '02-S', name: '对比', shortName: '对比', description: '拖动分界线，同图例比对两期夜光' },
 ]
 
 export const overlays: { id: LayerId; code: string; name: string; detail: string; color: string }[] = [

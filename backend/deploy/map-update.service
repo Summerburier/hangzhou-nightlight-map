@@ -1,0 +1,19 @@
+[Unit]
+Description=Update Hangzhou nightlight map from GitHub main
+After=network-online.target mysql.service
+Wants=network-online.target
+
+[Service]
+Type=oneshot
+User=ecs-user
+ExecStart=/usr/local/bin/map-update
+Nice=15
+IOSchedulingClass=idle
+MemoryHigh=430M
+MemoryMax=560M
+CPUQuota=85%
+TimeoutStartSec=60min
+Environment=NODE_OPTIONS=--max-old-space-size=320
+Environment=RAYON_NUM_THREADS=1
+Environment=CARGO_PROFILE_RELEASE_CODEGEN_UNITS=32
+Environment=CARGO_PROFILE_RELEASE_OPT_LEVEL=1

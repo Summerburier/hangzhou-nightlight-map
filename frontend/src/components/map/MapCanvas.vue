@@ -83,6 +83,8 @@ const tiles = new globalThis.Map<string, XYZ>()
 const basemapSources = new globalThis.Map<string, XYZ>()
 const annualLayerCache = new globalThis.Map<string, BaseLayer>()
 const warmAnnualKeys = new Set<string>()
+const loadedImages = new WeakSet<ImageStatic>()
+let detachImageListener: (() => void) | undefined
 interface CrossfadeState {
   prevLayer: BaseLayer
   nextLayer: BaseLayer
@@ -279,6 +281,7 @@ function thematicLayer(id: LayerId, value = '', opacity = 1, disableTransition =
       ? [118.345, 29.188833333333335, 120.72191666666666, 30.5665]
       : frame?.extent ?? props.catalog.extent
     const image = new ImageStatic({ projection: 'EPSG:4326', imageExtent: extent, url, interpolate: false })
+    image.on('imageloadend', () => loadedImages.add(image))
     image.on('imageloaderror', () => { loadFailed.value = true })
     return clipToCity(new ImageLayer({ opacity, source: image }))
   }
@@ -527,6 +530,11 @@ function syncOverlayLayers() {
   overlapEntry = syncSingleOverlay('light-ecology-overlap', overlapEntry)
 }
 
+function primaryKey() {
+  const key = props.frame?.filename ?? (props.mode === 'change' ? 'change:' + props.pair : props.year)
+  return `${props.catalog.version}:${key}`
+}
+
 function cancelPrewarm() {
   if (prewarmTimer !== undefined) {
     window.clearTimeout(prewarmTimer)
@@ -540,7 +548,7 @@ function cancelPrewarm() {
     map.un('rendercomplete', prewarmCompleteListener)
     prewarmCompleteListener = null
   }
-  const activeKey = `${props.catalog.version}:${props.frame?.filename ?? props.year}`
+  const activeKey = primaryKey()
   for (const { key, layer } of prewarmingLayers) {
     if (key !== activeKey && layer !== crossfade?.prevLayer && layer !== crossfade?.nextLayer) {
       layer.setVisible(false)
@@ -584,7 +592,7 @@ function prewarmAnnualYears(activeKey: string) {
         map.un('rendercomplete', prewarmCompleteListener)
         prewarmCompleteListener = null
       }
-      const currentKey = `${props.catalog.version}:${props.frame?.filename ?? props.year}`
+      const currentKey = primaryKey()
       for (const { key, layer } of spawned) {
         warmAnnualKeys.add(key)
         if (key !== currentKey && layer !== crossfade?.prevLayer && layer !== crossfade?.nextLayer) {
@@ -602,6 +610,8 @@ function prewarmAnnualYears(activeKey: string) {
 
 function cancelPendingAnnualSwap() {
   ++swapSeq
+  detachImageListener?.()
+  detachImageListener = undefined
   if (swapFallbackTimer !== undefined) {
     window.clearTimeout(swapFallbackTimer)
     swapFallbackTimer = undefined
@@ -647,10 +657,12 @@ function syncPrimaryLayers() {
 
   const primaryOpacity = (props.layerOpacities['primary-light'] ?? 72) / 100
 
-  if (props.mode === 'annual' || props.frame) {
+  if (props.mode !== 'compare') {
     clearNonAnnualPrimary()
-    const nextKey = `${props.catalog.version}:${props.frame?.filename ?? props.year}`
+    const nextKey = primaryKey()
     if (crossfade?.nextKey === nextKey) return
+    if (props.mode === 'change' || props.frame) cancelPrewarm()
+    if (waitingColdNext) waitingColdNext.nextLayer.setVisible(false)
 
     // 若上一段淡入淡出尚未结束，保留其目标层作为本轮的稳态底帧并停止动画
     let prevLayer: BaseLayer | undefined
@@ -682,11 +694,13 @@ function syncPrimaryLayers() {
 
     let nextLayer = annualLayerCache.get(nextKey)
     if (!nextLayer) {
-      nextLayer = thematicLayer(props.mode === 'change' ? 'night-light-change' : 'night-lights', String(props.year), primaryOpacity, true)
+      nextLayer = props.mode === 'change'
+        ? thematicLayer('night-light-change', props.pair, primaryOpacity, true)
+        : thematicLayer('night-lights', String(props.year), primaryOpacity, true)
       if (nextLayer) {
         if (annualLayerCache.size >= 16) {
           for (const [key, cached] of annualLayerCache) {
-            if (!cached.getVisible() && key.endsWith('.png')) {
+            if (!cached.getVisible() && (key.endsWith('.png') || key.includes(':change:'))) {
               map.removeLayer(cached)
               annualLayerCache.delete(key)
               warmAnnualKeys.delete(key)
@@ -708,16 +722,6 @@ function syncPrimaryLayers() {
 
     if (prevLayer && prevLayer !== nextLayer) {
       const reducedMotion = window.matchMedia('(prefers-reduced-motion: reduce)').matches
-      if (reducedMotion) {
-        warmAnnualKeys.add(nextKey)
-        hideAnnualLayers(nextKey)
-        nextLayer.setOpacity(primaryOpacity)
-        nextLayer.setVisible(true)
-        stackLayers['primary-light'] = [nextLayer]
-        applyStackOrderAndOpacity()
-        return
-      }
-
       const beginCrossfade = () => {
         if (seq !== swapSeq || !map) return
         if (swapFallbackTimer !== undefined) {
@@ -730,6 +734,13 @@ function syncPrimaryLayers() {
         }
         waitingColdNext = null
         warmAnnualKeys.add(nextKey)
+        if (reducedMotion) {
+          hideAnnualLayers(nextKey)
+          nextLayer!.setVisible(true)
+          stackLayers['primary-light'] = [nextLayer!]
+          applyStackOrderAndOpacity()
+          return
+        }
 
         const state: CrossfadeState = {
           prevLayer: prevLayer!,
@@ -767,7 +778,9 @@ function syncPrimaryLayers() {
         state.rafId = window.requestAnimationFrame(step)
       }
 
-      if (warmAnnualKeys.has(nextKey)) {
+      const source = nextLayer instanceof ImageLayer ? nextLayer.getSource() : undefined
+      const image = source instanceof ImageStatic ? source : undefined
+      if (image ? loadedImages.has(image) : warmAnnualKeys.has(nextKey)) {
         beginCrossfade()
       } else {
         // 冷瓦片首次加载：旧年份保持满目标透明置顶，新年份低位静默拉取并就绪后立即平滑融合
@@ -778,9 +791,15 @@ function syncPrimaryLayers() {
         stackLayers['primary-light'] = [nextLayer, prevLayer]
         applyStackOrderAndOpacity()
 
-        activeFinalizeSwap = beginCrossfade
-        map.once('rendercomplete', beginCrossfade)
-        swapFallbackTimer = window.setTimeout(beginCrossfade, 420)
+        if (image) {
+          // Keep the previous frame visible even when the request exceeds the tile timeout.
+          image.once('imageloadend', beginCrossfade)
+          detachImageListener = () => image.un('imageloadend', beginCrossfade)
+        } else {
+          activeFinalizeSwap = beginCrossfade
+          map.once('rendercomplete', beginCrossfade)
+          swapFallbackTimer = window.setTimeout(beginCrossfade, 420)
+        }
       }
       return
     }
@@ -792,6 +811,7 @@ function syncPrimaryLayers() {
     stackLayers['primary-light'] = [nextLayer]
     applyStackOrderAndOpacity()
     const markWarm = () => {
+      if (seq !== swapSeq || primaryKey() !== nextKey) return
       warmAnnualKeys.add(nextKey)
       prewarmAnnualYears(nextKey)
     }
@@ -803,22 +823,16 @@ function syncPrimaryLayers() {
     return
   }
 
-  // 非年度模式（变化图 / 双期卷帘）
+  // 卷帘对比独立管理两侧图层。
   cancelPrewarm()
   cancelPendingAnnualSwap()
   hideAnnualLayers()
-  const desiredKey =
-    props.mode === 'change'
-      ? `change:${props.catalog.version}:${props.pair}`
-      : `compare:${props.catalog.version}:${props.fromYear}:${props.toYear}`
+  const desiredKey = `compare:${props.catalog.version}:${props.fromYear}:${props.toYear}`
 
   if (!nonAnnualPrimaryEntry || nonAnnualPrimaryEntry.key !== desiredKey) {
     clearNonAnnualPrimary()
     const created: BaseLayer[] = []
-    const mainLayer =
-      props.mode === 'change'
-        ? thematicLayer('night-light-change', props.pair, primaryOpacity)
-        : thematicLayer('night-lights', String(props.fromYear), primaryOpacity)
+    const mainLayer = thematicLayer('night-lights', String(props.fromYear), primaryOpacity)
     if (mainLayer) {
       if (props.mode === 'compare') clipComparison(mainLayer, 'left')
       created.push(mainLayer)
