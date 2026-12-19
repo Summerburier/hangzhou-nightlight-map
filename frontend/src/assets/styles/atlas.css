@@ -17,11 +17,11 @@
 @media (min-width: 64rem) {
   .atlas-workbench[data-dock-open="true"] {
     --hud-scale-left: 23.25rem;
-    --hud-scale-bottom: 4.125rem;
+    --hud-scale-bottom: 2.375rem;
   }
   .atlas-workbench:not([data-dock-open="true"]) {
     --hud-scale-left: 4.25rem;
-    --hud-scale-bottom: 4.125rem;
+    --hud-scale-bottom: 2.375rem;
   }
 }
 
@@ -130,16 +130,6 @@
 
 .atlas-mobile-sheet[data-dragging="true"] {
   transition: none !important;
-}
-
-/* 桌面端底部遥测说明条 */
-.atlas-source-ticker {
-  padding: 0.25rem 0.75rem;
-  font-size: 0.8125rem;
-}
-
-.atlas-ticker-track span {
-  white-space: nowrap;
 }
 
 @media (prefers-reduced-motion: reduce) {

@@ -4,22 +4,18 @@ import { basemaps, hasTiandituToken } from '../../config/map'
 import type { BasemapId } from '../../types/map'
 import Button from '../ui/controls/Button.vue'
 import SegmentedControl from '../ui/controls/SegmentedControl.vue'
-import Switch from '../ui/controls/Switch.vue'
 import Tag from '../ui/display/Tag.vue'
 
 const props = defineProps<{
   basemap: BasemapId
   savedDefaultBasemap: BasemapId | null
   envDefaultBasemap: BasemapId
-  graticuleVisible: boolean
-  theme: 'dark' | 'light'
 }>()
 
 const emit = defineEmits<{
   'update:basemap': [value: BasemapId]
   setDefault: [value: BasemapId]
   resetDefault: []
-  toggleGraticule: []
   resetLayers: []
 }>()
 
@@ -107,31 +103,7 @@ const needsTiandituKey = computed(
       </div>
     </div>
 
-    <!-- 2. 地图辅助显示 -->
-    <div class="grid gap-3 border-t border-line pt-4">
-      <h3 class="flex items-center gap-2 text-lg font-bold tracking-tight text-ink">
-        <span class="h-4 w-1 bg-signal" aria-hidden="true" />
-        <span>辅助参照</span>
-      </h3>
-      <div class="flex items-center justify-between gap-3 border border-line bg-surface-raised p-3">
-        <div class="min-w-0">
-          <p class="text-sm font-semibold text-ink">经纬网格（始终置顶）</p>
-          <p class="mt-0.5 text-xs text-ink-secondary">
-            叠加在在线瓦片、区县底图及专题图层上方，自动适配{{ theme === 'light' ? '白天' : '暗黑' }}主题配色。
-          </p>
-        </div>
-        <Switch
-          :model-value="graticuleVisible"
-          label="切换经纬网格"
-          class="shrink-0"
-          @update:model-value="emit('toggleGraticule')"
-        >
-          <span class="sr-only">切换经纬网格</span>
-        </Switch>
-      </div>
-    </div>
-
-    <!-- 3. 专题图层默认层级与透明度重置 -->
+    <!-- 2. 专题图层默认层级与透明度重置 -->
     <div class="grid gap-3 border-t border-line pt-4">
       <h3 class="flex items-center gap-2 text-lg font-bold tracking-tight text-ink">
         <span class="h-4 w-1 bg-signal" aria-hidden="true" />

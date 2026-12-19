@@ -43,7 +43,7 @@ watch(() => props.candidate.id, async (id, _, cleanup) => {
     <div class="flex min-w-0 items-start justify-between gap-2">
       <div class="min-w-0 flex-1">
         <p class="truncate font-tech text-[13px] tracking-label text-accent-ink uppercase">
-          核查记录　{{ candidate.pair }}
+          观测记录　{{ candidate.pair }}
         </p>
         <BracketTitle id="candidate-evidence-title" :level="3" tabindex="-1" class="mt-1 block text-[19px] leading-snug break-words">
           {{ candidate.name }}
@@ -74,10 +74,10 @@ watch(() => props.candidate.id, async (id, _, cleanup) => {
     <AccordionItem v-if="candidate.summary" title="候选区说明">{{ candidate.summary }}</AccordionItem>
 
     <div v-if="loading" class="flex items-center gap-2 border border-line bg-surface-raised p-4 text-sm text-ink-secondary" role="status">
-      <Spinner /> <span>正在读取候选区核查证据…</span>
+      <Spinner /> <span>正在读取候选区数据详情…</span>
     </div>
 
-    <Alert v-else-if="failed" tone="danger" title="证据读取失败">
+    <Alert v-else-if="failed" tone="danger" title="数据详情读取失败">
       <div class="mt-1 flex items-center gap-2">
         <span>无法从服务端读取该候选区指标</span>
         <Button variant="light" size="sm" @click="emit('retry')">重试</Button>

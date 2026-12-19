@@ -19,7 +19,6 @@ const props = defineProps<{
   frame?: MonthlyFrame
   year: number
   comparison: YearPair
-  periodAvailable: boolean
   overlays: LayerId[]
   primaryVisible: boolean
   layerOrder: ThematicStackId[]
@@ -82,46 +81,34 @@ onBeforeUnmount(() => {
   finishDrag(false)
 })
 
-function unavailable(id: LayerId) {
-  if (!props.catalog.layers.some((layer) => layer.id === id)) return '目录尚未提供'
-  if (id !== 'land-cover' && !props.periodAvailable) return '请切换至 2013—2024 夜光变化或卷帘对比'
-  return ''
-}
-
 interface StackLayerMeta {
   id: ThematicStackId
   name: string
   color: string
   tip: string
   checked: boolean
-  disabledReason: string
 }
 
 function stackLayerMeta(id: ThematicStackId): StackLayerMeta {
   if (id === 'primary-light') {
     const modeLabel =
-      props.mode === 'change' ? '夜光变化' : props.mode === 'compare' ? '双期卷帘夜光' : props.frame ? '月度夜光分布' : '年度夜光分布'
-    const modeLayerId: LayerId = props.mode === 'change' ? 'night-light-change' : 'night-lights'
+      props.mode === 'change' ? '夜光变化' : props.mode === 'compare' ? '夜光对比' : props.frame ? '月度夜光分布' : '年度夜光分布'
     return {
       id,
       name: modeLabel,
       color: '#F0A94A',
       tip: `主观测夜光辐亮度图层（默认不透明度 ${defaultLayerOpacities['primary-light']}%），随顶部观测模式自动联动，可直接叠加或单独调节透明度。`,
       checked: props.primaryVisible,
-      disabledReason: !props.catalog.layers.some((layer) => layer.id === modeLayerId) ? '目录尚未提供' : '',
     }
   }
   const overlay = overlayOptions.find((entry) => entry.id === id)!
-  const reason = unavailable(overlay.id)
   let tip = overlay.detail
-  if (reason) {
-    tip = reason
-  } else if (overlay.id === 'land-cover') {
+  if (overlay.id === 'land-cover') {
     tip = `${props.catalog.landCoverYear} 年 ESA WorldCover 生态地类参照，展示林地、永久水体与草本湿地分布（默认不透明度 ${defaultLayerOpacities['land-cover']}%）。`
   } else if (overlay.id === 'light-ecology-overlap') {
     tip = `增亮像元与生态空间叠置关系图，用于识别夜间灯光向生态边缘外溢区段（默认不透明度 ${defaultLayerOpacities['light-ecology-overlap']}%）。`
   } else if (overlay.id === 'candidate-zones') {
-    tip = `结合暗夜基底、高生态覆盖与周边增亮梯度筛选的重点核查轮廓（默认不透明度 ${defaultLayerOpacities['candidate-zones']}%）。`
+    tip = `结合暗夜基底、高生态覆盖与周边增亮梯度筛选的候选区轮廓（默认不透明度 ${defaultLayerOpacities['candidate-zones']}%）。`
   }
   return {
     id,
@@ -129,14 +116,12 @@ function stackLayerMeta(id: ThematicStackId): StackLayerMeta {
     color: overlay.color,
     tip,
     checked: props.overlays.includes(overlay.id),
-    disabledReason: reason,
   }
 }
 
 const stackItems = computed(() => props.layerOrder.map((id) => stackLayerMeta(id)))
 
 function toggleLayer(meta: StackLayerMeta) {
-  if (meta.disabledReason) return
   if (meta.id === 'primary-light') {
     emit('togglePrimary')
     return
@@ -291,7 +276,6 @@ function startLayerDrag(item: StackLayerMeta, index: number, event: PointerEvent
       <div class="flex items-center justify-between gap-2">
         <div class="min-w-0">
           <SectionTitle :level="3">专题图层</SectionTitle>
-          <p class="mt-0.5 text-[13px] text-ink-secondary">拖动左侧手柄调整顺序</p>
         </div>
         <Button variant="text" size="sm" class="shrink-0" :disabled="!overlays.length" @click="emit('clear')">清除叠加</Button>
       </div>
@@ -343,8 +327,7 @@ function startLayerDrag(item: StackLayerMeta, index: number, event: PointerEvent
                 aria-hidden="true"
               />
               <div
-                class="flex min-w-0 flex-1 items-center gap-1"
-                :class="item.disabledReason ? 'opacity-50' : 'cursor-pointer'"
+                class="flex min-w-0 flex-1 cursor-pointer items-center gap-1"
                 @click="toggleLayer(item)"
               >
                 <Tooltip :label="item.tip" side="right" align="center">
@@ -385,7 +368,6 @@ function startLayerDrag(item: StackLayerMeta, index: number, event: PointerEvent
 
               <Checkbox
                 :model-value="item.checked"
-                :disabled="!!item.disabledReason"
                 :aria-label="item.name"
                 class="shrink-0"
                 @update:model-value="toggleLayer(item)"
@@ -441,7 +423,6 @@ function startLayerDrag(item: StackLayerMeta, index: number, event: PointerEvent
           @update:model-value="checked => referenceFiles = checked ? [...referenceFiles, entry.file] : referenceFiles.filter(file => file !== entry.file)">
           <span class="size-2" :style="{background:entry.color}"></span>{{ entry.name }}
         </Checkbox>
-        <p class="text-xs text-ink-secondary">市界与区县界已换算至 WGS84，仅供参考。</p>
       </div>
     </AccordionItem>
     <!-- 拖拽时跟随指针的完全不透明图层幽灵条（杜绝系统默认半透明残影与光标闪烁） -->

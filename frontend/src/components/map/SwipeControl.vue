@@ -130,7 +130,7 @@ function onKeydown(event: KeyboardEvent) {
       v-show="mobileSheetSnap !== 'full'"
       role="slider"
       tabindex="0"
-      aria-label="双期夜光卷帘分界位置"
+      aria-label="双期对比分界位置"
       :aria-valuemin="swipeLimits.min"
       :aria-valuemax="swipeLimits.max"
       :aria-valuenow="position"

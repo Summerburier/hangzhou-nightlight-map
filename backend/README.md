@@ -19,3 +19,17 @@
 不要提交或分享 .env.local、data/mysql-db（含管理员凭据 admin.cnf）或完整运行目录。新机器需另装 MySQL 8.4，建 utf8mb4 数据库 atlas，给本机应用账号该库迁移和读写权限，按 .env.example 配置 .env.local，再执行迁移和首次导入。集成测试使用 sqlx::test，须另提供有创建测试数据库权限的 DATABASE_URL。
 
 地图 API 从 MySQL 读取。map_assets 保存原件及发布的 PNG、GeoJSON、统计表，candidate_months 保存 504 条月度观测。/manage 可查看交接表、下载原件、编辑候选区名称与说明。编辑不改变归档原件。管理接口仅用于本机同源代理，不要公开服务或密钥。土地覆盖图是降采样预览，年度网格与月度网格分别按各自范围定位，月度点查读取 MySQL 中的 grid.json 与 grid-行号.json。月度使用重建值；候选区及生态关系仅对应 2013–2024。跨版本差值仅供探索，区县参考界已转换至 WGS84，仅供参考。
+
+## 杭州区县统计
+
+在仓库根目录运行以下命令。脚本读取 backend/.env.local 或同名环境变量，直接从 MySQL 的 map_assets 读取栅格与区县界。remote 使用证书校验，local 使用本机 MySQL。
+
+```shell
+python -m pip install numpy rasterio pymysql
+python backend/scripts/regional_stats.py remote
+python backend/scripts/regional_stats.py remote --apply
+```
+
+适用版本为 hz-20261211。脚本使用与年度裁切相同的原始 DataV 边界，按像元中心分区。面积按半径 6371.0088 千米的球面逐行计算，平均变化为有效像元差值的算术平均。五类生态占比之和至少为 50% 且夜光增量至少为 0.5 的像元计入生态增亮面积。候选区按所属时段和登记主区县计数，跨区点仅计一次。
+
+默认仅核算。加 --apply 后，在 12 期的区县汇总均与既有全市指标吻合时，事务更新 regional_stats 和 dataset_releases.regions_json，保留全市行。可重复运行。候选区仅在 2013—2024 对比期有发布记录。

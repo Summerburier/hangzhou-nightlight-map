@@ -827,7 +827,7 @@ function syncPrimaryLayers() {
     return
   }
 
-  // 卷帘对比独立管理两侧图层。
+  // 双期对比独立管理两侧图层。
   cancelPrewarm()
   cancelPendingAnnualSwap()
   hideAnnualLayers()
@@ -1192,7 +1192,7 @@ onBeforeUnmount(() => {
       :style="{ left: `${hoverTip.x}px`, top: `${hoverTip.y}px` }"
     >
       <strong class="block font-semibold text-ink">{{ hoverTip.name }}</strong>
-      <span class="font-tech text-[10px] text-accent-ink">点击查看核查证据</span>
+      <span class="font-tech text-[10px] text-accent-ink">查看数据详情</span>
     </div>
 
     <!-- 移动端右侧工具栏（桌面端统一收编至右侧 OSM 风格垂直图标轨） -->

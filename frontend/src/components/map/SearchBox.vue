@@ -99,7 +99,7 @@ onBeforeUnmount(() => {
       v-model="query"
       variant="sunken"
       placeholder="搜索区域或候选区"
-      aria-label="搜索杭州市区县或重点核查候选区"
+      aria-label="搜索杭州市区县或重点候选区"
       @keydown.esc="focused = false"
     >
       <template #start>
@@ -162,7 +162,7 @@ onBeforeUnmount(() => {
               id="search-group-candidates"
               class="flex items-center justify-between px-3 py-1 text-xs font-semibold text-ink-tertiary"
             >
-              <span>重点核查候选区</span>
+              <span>重点候选区</span>
               <span class="font-tech text-[11px] text-accent-ink tabular-nums">{{ matchedCandidates.length }} / {{ candidates.length }}</span>
             </div>
             <Button size="md"
@@ -179,7 +179,7 @@ onBeforeUnmount(() => {
                 <span class="block truncate font-medium">{{ item.name }}</span>
                 <span v-if="item.regionName" class="block truncate text-xs text-ink-secondary">{{ item.regionName }} · {{ item.pair }}</span>
               </span>
-              <Tag variant="accent" size="sm" class="shrink-0">证据</Tag>
+              <Tag variant="accent" size="sm" class="shrink-0">查看数据详情</Tag>
             </Button>
           </div>
         </div>
@@ -187,7 +187,7 @@ onBeforeUnmount(() => {
         <div v-else class="grid gap-2 px-3 py-2.5 text-xs text-ink-secondary">
           <p class="font-medium text-ink">未找到“{{ query }}”对应要素或区县。</p>
           <p v-if="!candidateVisible" class="flex items-center justify-between gap-2">
-            <span>当前未开启「重点核查候选区」图层</span>
+            <span>当前未开启「重点候选区」图层</span>
             <Button variant="text" size="sm" class="text-accent-ink underline" @mousedown.prevent="emit('enableCandidates')">开启图层</Button>
           </p>
           <p v-else>试试输入：西湖、良渚、湘湖、青山湖、富春江、千岛湖。</p>

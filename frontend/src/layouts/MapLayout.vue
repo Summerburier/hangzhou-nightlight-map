@@ -12,7 +12,7 @@ defineProps<{ demo: boolean; loading: boolean; settingsOpen: boolean; intelOpen:
         <RegistrationStrip orientation="vertical" class="atlas-registration" />
         <div>
           <p class="atlas-eyebrow">HANGZHOU · NIGHT LIGHT &amp; ECOLOGY</p>
-          <h1>寻找城市最后的黑夜</h1>
+          <h1>杭州夜间灯光与生态空间专题地图</h1>
         </div>
       </div>
       <div class="atlas-header-actions">

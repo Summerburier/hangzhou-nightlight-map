@@ -54,8 +54,8 @@ const activeTab = computed({
 </script>
 
 <template>
-  <Tabs v-model="activeTab" variant="block" size="sm" label="空间检视视图" class="w-full min-w-0">
-    <TabList label="空间检视视图" class="grid! w-full grid-cols-2 overflow-x-hidden!">
+  <Tabs v-model="activeTab" variant="block" size="sm" label="空间数据查询" class="w-full min-w-0">
+    <TabList label="空间数据查询" class="grid! w-full grid-cols-2 overflow-x-hidden!">
       <Tab value="candidates" class="w-full min-w-0">
         候选区 <span class="ml-1 font-tech text-xs tabular-nums">({{ candidates.length }})</span>
       </Tab>
@@ -63,7 +63,7 @@ const activeTab = computed({
     </TabList>
 
     <TabPanel value="candidates" class="min-w-0">
-      <!-- 选中候选区后直接展示核查证据卡，无需额外 Tab 切换 -->
+      <!-- 选中候选区后直接展示数据详情卡，无需额外 Tab 切换 -->
       <CandidateCard :version="version"
         v-if="selected"
         :candidate="selected"
@@ -78,7 +78,7 @@ const activeTab = computed({
       <div v-else-if="!candidateVisible" class="grid gap-3">
         <EmptyState
           title="候选区图层未开启"
-          :description="periodAvailable ? '开启「重点核查候选区」后，可在地图与列表中双向查看空间轮廓与核查证据。' : '当前对比期尚未发布候选区数据。'"
+          :description="periodAvailable ? '开启「重点候选区」后，可在地图和列表中查看候选区范围与数据详情。' : '当前对比期尚未发布候选区数据。'"
         >
           <Button v-if="periodAvailable" variant="action" size="sm" class="mt-2" @click="emit('enableCandidates')">
             开启候选区图层
@@ -97,12 +97,12 @@ const activeTab = computed({
       <EmptyState
         v-else-if="!candidates.length"
         title="当前对比期无候选区"
-        description="尝试切换对比期（如 2013 — 2024）查看已筛选的重点生态关注区。"
+        description="尝试切换对比期（如 2013 年与 2024 年）查看已筛选的重点生态关注区。"
       />
 
       <div v-else class="grid min-w-0 gap-2.5">
         <div class="flex min-w-0 items-center justify-between gap-2 text-xs text-ink-secondary">
-          <span class="truncate">点按条目展开核查证据</span>
+          <span class="truncate">点按条目查看数据详情</span>
           <span class="shrink-0 font-tech tabular-nums">{{ candidates.length }} 处</span>
         </div>
 
@@ -125,7 +125,7 @@ const activeTab = computed({
                 </p>
                 <div class="flex min-w-0 items-center justify-between gap-2 pt-0.5 font-tech text-xs text-ink-tertiary">
                   <span class="min-w-0 truncate">{{ item.id }}</span>
-                  <span class="shrink-0 text-accent-ink group-hover:underline">查看证据 →</span>
+                  <span class="shrink-0 text-accent-ink group-hover:underline">查看数据详情 →</span>
                 </div>
               </Button>
             </CornerBrackets>

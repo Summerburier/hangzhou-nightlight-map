@@ -59,15 +59,15 @@ export function clearSavedDefaultBasemap(): void {
 }
 
 export const modes: { id: MapMode; code: string; name: string; shortName: string; description: string }[] = [
-  { id: 'change', code: '02', name: '夜光变化', shortName: '变化', description: '晚期减早期 · 蓝色减弱，琥珀色增强' },
   { id: 'annual', code: '01', name: '夜光分布', shortName: '分布', description: '按单一年度查看夜间灯光辐亮度' },
-  { id: 'compare', code: '02-S', name: '对比', shortName: '对比', description: '拖动分界线，同图例比对两期夜光' },
+  { id: 'change', code: '02', name: '夜光变化', shortName: '变化', description: '晚期减早期 · 蓝色减弱，琥珀色增强' },
+  { id: 'compare', code: '02-S', name: '夜光对比', shortName: '对比', description: '拖动分界线，同图例比对两期夜光' },
 ]
 
 export const overlays: { id: LayerId; code: string; name: string; detail: string; color: string }[] = [
   { id: 'land-cover', code: '03', name: '生态空间分布', detail: '林地、水体与草本湿地底类', color: '#43845A' },
   { id: 'light-ecology-overlap', code: '04', name: '夜光—生态关系', detail: '增亮像元与生态空间叠置区', color: '#E78E46' },
-  { id: 'candidate-zones', code: '05', name: '重点核查候选区', detail: '点按地图轮廓查看证据卡', color: '#4FE0C1' },
+  { id: 'candidate-zones', code: '05', name: '重点候选区', detail: '点按地图轮廓查看数据详情', color: '#4FE0C1' },
 ]
 
 export const ecologicalClassLabels: Record<number, { name: string; color: string }> = {
@@ -87,5 +87,5 @@ export const references = [
   {file:'hangzhou_wdpa_polygons', name:'WDPA 保护地', color:'#22c55e'},
   {file:'hangzhou_protected_areas_classified_20261203', name:'保护区（含示意）', color:'#5eead4'},
   {file:'hangzhou_light_sources_verified_20261203', name:'代表光源', color:'#ffb14c'},
-  {file:'inspection_candidates_20261203', name:'核查中心点', color:'#f472b6'},
+  {file:'inspection_candidates_20261203', name:'候选区中心点', color:'#f472b6'},
 ]

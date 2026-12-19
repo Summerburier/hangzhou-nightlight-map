@@ -9,6 +9,7 @@ type SlotClassName = string | ((open: boolean) => string)
 const props = withDefaults(defineProps<{
   title: string
   description?: string
+  hideProjectName?: boolean
   width?: string | number
   height?: string | number
   className?: string
@@ -165,7 +166,7 @@ function setContentRef(node: unknown) {
               <span class="ef-animated-dialog__top-deco">
                 <svg viewBox="0 0 120 10">
                   <polygon points="0,2 7,2 3.5,8" fill="currentColor" />
-                  <text x="11" y="7" font-size="7">杭州专题地图</text>
+                  <text v-if="!hideProjectName" x="11" y="7" font-size="7">杭州专题地图</text>
                 </svg>
                 <svg viewBox="0 0 10 10" class="ef-animated-dialog__plus">
                   <rect x="0.5" y="0.5" width="9" height="9" fill="none" stroke="currentColor" />

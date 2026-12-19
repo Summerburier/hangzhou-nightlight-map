@@ -13,7 +13,7 @@ import SwipeControl from '../components/map/SwipeControl.vue'
 import Button from '../components/ui/controls/Button.vue'
 import ButtonGroup from '../components/ui/controls/ButtonGroup.vue'
 import IconButton from '../components/ui/controls/IconButton.vue'
-import Marquee from '../components/ui/graphics/Marquee.vue'
+import { Accordion, AccordionItem } from '../components/ui'
 import AnimatedDialog from '../components/ui/game/AnimatedDialog.vue'
 import { TopBar, SectionTitle } from '../components/ui'
 import Drawer from '../components/ui/overlays/Drawer.vue'
@@ -47,7 +47,7 @@ function readInitialUrlState() {
   const params = new URLSearchParams(window.location.search)
   const rawMode = params.get('mode')
   const mode: MapMode =
-    rawMode === 'annual' || rawMode === 'compare' || rawMode === 'change' ? rawMode : 'change'
+    rawMode === 'annual' || rawMode === 'compare' || rawMode === 'change' ? rawMode : 'annual'
   const pair = params.get('pair')
   const year = Number(params.get('year'))
   const from = Number(params.get('from'))
@@ -193,7 +193,7 @@ const rightDrawerOpen = computed({
 
 const rightDrawerTitle = computed(() => {
   if (rightPanel.value === 'legend') return '图例'
-  if (rightPanel.value === 'inspector') return '空间核查'
+  if (rightPanel.value === 'inspector') return '空间数据查询'
   if (rightPanel.value === 'kpi') return '区域统计'
   if (rightPanel.value === 'settings') return '地图与底图设置'
   return ''
@@ -211,9 +211,27 @@ const period = computed(() => (mode.value === 'compare' ? comparison.value.id : 
 const periodAvailable = computed(
   () => !frame.value && mode.value !== 'annual' && catalog.value.pairs.some((entry) => entry.id === period.value),
 )
+const availableLayers = computed(() => {
+  const primary = mode.value === 'change' ? 'night-light-change' : 'night-lights'
+  const hasAnalysis = periodAvailable.value && period.value === catalog.value.defaultPair
+  return layerOrder.value.filter((id) => {
+    if (id === 'primary-light' && frame.value) return true
+    if (id !== 'primary-light' && id !== 'land-cover' && !hasAnalysis) return false
+    const source = id === 'primary-light' ? primary : id
+    return catalog.value.layers.some((layer) => layer.id === source && layer.url)
+  })
+})
 const activeOverlays = computed(() =>
-  overlays.value.filter((id) => (periodAvailable.value && period.value === catalog.value.defaultPair) || id === 'land-cover'),
+  overlays.value.filter((id) => availableLayers.value.some((layer) => layer === id)),
 )
+
+// 只交换可见图层，保留其他时段的图层位置。
+function reorderAvailable(order: ThematicStackId[]) {
+  const visible = availableLayers.value
+  if (order.length !== visible.length || !visible.every((id) => order.includes(id))) return
+  let index = 0
+  layerOrder.value = layerOrder.value.map((id) => visible.includes(id) ? order[index++]! : id)
+}
 const candidateVisible = computed(() => activeOverlays.value.includes('candidate-zones'))
 
 const caption = computed(() => {
@@ -223,8 +241,17 @@ const caption = computed(() => {
   return entry ? `${entry.fromYear}—${entry.toYear}` : '—'
 })
 
+const inspectorCaption = computed(() => {
+  if (frame.value || mode.value === 'annual') return caption.value
+  const entry = mode.value === 'compare' ? comparison.value : displayedPair.value
+  if (!entry) return caption.value
+  return mode.value === 'compare'
+    ? `${entry.fromYear} 年与 ${entry.toYear} 年`
+    : `${entry.fromYear} 年与 ${entry.toYear} 年对比`
+})
+
 const modeShortLabel = computed(() =>
-  frame.value ? (mode.value === 'change' ? '同月差值' : '月度重建') : mode.value === 'change' ? '变化图' : mode.value === 'compare' ? '双期卷帘' : '年度分布',
+  frame.value ? (mode.value === 'change' ? '同月差值' : '月度重建') : mode.value === 'change' ? '变化图' : mode.value === 'compare' ? '双期对比' : '年度分布',
 )
 
 const displayedLayers = computed(() => {
@@ -386,7 +413,7 @@ async function sharePermalink() {
   }
 }
 
-// 切换模式到卷帘时，在移动端自动收起 Bottom Sheet 让出视野
+// 切换模式到双期对比时，在移动端自动收起 Bottom Sheet 让出视野
 watch(mode, (next) => {
   if (next === 'compare' && !window.matchMedia('(min-width: 64rem)').matches) {
     sheetSnap.value = 'peek'
@@ -550,7 +577,7 @@ watch(candidates, (list) => {
       @toggle-graticule="graticuleVisible = !graticuleVisible"
     />
 
-    <!-- 双期卷帘交互层 -->
+    <!-- 双期对比交互层 -->
     <SwipeControl
       v-if="mode === 'compare'"
       :position="swipe"
@@ -566,7 +593,7 @@ watch(candidates, (list) => {
 
     <!-- 2. 桌面端：左侧 Google Maps 风格（收起仅保留顶部 3 横展开按钮，展开为完整侧栏带 TopBar 风格 × 关闭钮与分步入场动效） -->
     <aside
-      class="hidden desktop:flex fixed top-0 bottom-7 left-0 z-(--z-nav) flex-col border-r border-line-strong bg-surface shadow-lg transition-[width] duration-(--duration-base) ease-exit"
+      class="hidden desktop:flex fixed top-0 bottom-0 left-0 z-(--z-nav) flex-col border-r border-line-strong bg-surface shadow-lg transition-[width] duration-(--duration-base) ease-exit"
       :class="dockOpen ? 'w-90' : 'w-14'"
       aria-label="主控工作台"
     >
@@ -585,7 +612,7 @@ watch(candidates, (list) => {
         <template v-else>
           <header class="relative z-20 grid shrink-0 gap-3 border-b border-line bg-surface-raised pb-3">
             <div class="relative flex items-center justify-between bg-action pr-2">
-              <SectionTitle variant="band" :level="1" eyebrow="杭州 · 夜间灯光与生态空间">寻找城市最后的黑夜</SectionTitle>
+              <SectionTitle variant="band" :level="1">杭州夜间灯光与生态空间专题地图</SectionTitle>
               <Tooltip label="收起侧栏" side="right">
                 <IconButton variant="plain" size="md" class="group shrink-0 bg-transparent! text-on-action! hover:bg-black/10!" label="收起左侧边栏" @click="dockOpen = false">
                   <svg
@@ -623,10 +650,9 @@ watch(candidates, (list) => {
               :pair="pair"
               :year="year"
               :comparison="comparison"
-              :period-available="periodAvailable && period === catalog.defaultPair"
               :overlays="activeOverlays"
               :primary-visible="primaryVisible"
-              :layer-order="layerOrder"
+              :layer-order="availableLayers"
               :layer-opacities="layerOpacities"
               :candidate-count="candidates.length"
               @mode="mode = $event"
@@ -635,7 +661,7 @@ watch(candidates, (list) => {
               @compare="setComparison"
               @toggle="toggleOverlay"
               @toggle-primary="primaryVisible = !primaryVisible"
-              @reorder="layerOrder = $event"
+              @reorder="reorderAvailable"
               @layer-opacity="setLayerOpacity"
               @reset-layers="resetThematicLayers"
               @clear="overlays = []"
@@ -699,7 +725,7 @@ watch(candidates, (list) => {
           </Tooltip>
         </ButtonGroup>
 
-        <!-- OSM 组 2：动态图例 / 检视与证据 / 区域统计 / 分享 / 数据说明弹窗 -->
+        <!-- OSM 组 2：动态图例 / 空间数据查询 / 区域统计 / 分享 / 数据说明弹窗 -->
         <ButtonGroup orientation="vertical" gap="sm" class="border border-line-strong bg-map-label p-1.5 shadow-md backdrop-blur-md" aria-label="数据标注与检视面板">
           <Tooltip label="动态专题图例" side="left">
             <IconButton
@@ -720,13 +746,13 @@ watch(candidates, (list) => {
             </IconButton>
           </Tooltip>
 
-          <Tooltip :label="`检视与核查证据 (${candidates.length})`" side="left">
+          <Tooltip :label="`空间数据查询 (${candidates.length})`" side="left">
             <IconButton
               :variant="rightPanel === 'inspector' ? 'accent' : 'control'"
               size="md"
               class="relative"
               :pressed="rightPanel === 'inspector'"
-              label="展开或收起检视与证据面板"
+              label="展开或收起空间数据查询面板"
               @click="toggleRightPanel('inspector')"
             >
               <svg viewBox="0 0 24 24" class="size-5" fill="none" stroke="currentColor" stroke-width="2.1" aria-hidden="true">
@@ -831,7 +857,7 @@ watch(candidates, (list) => {
       data-hud="right-flyout"
       class="hidden desktop:flex"
     >
-      <p v-if="rightPanel === 'legend' || rightPanel === 'inspector'" class="mb-3 text-sm text-ink-secondary">{{ modeShortLabel }} · {{ caption }}</p>
+      <p v-if="rightPanel === 'legend' || rightPanel === 'inspector'" class="mb-3 text-sm text-ink-secondary">{{ modeShortLabel }} · {{ rightPanel === 'inspector' ? inspectorCaption : caption }}</p>
       <MapLegend v-if="rightPanel === 'legend'" :legends="displayedLayers" />
 
       <InspectorPanel :version="catalog.version"
@@ -878,12 +904,9 @@ watch(candidates, (list) => {
         :basemap="basemap"
         :saved-default-basemap="savedDefaultBasemap"
         :env-default-basemap="defaultBasemap"
-        :graticule-visible="graticuleVisible"
-        :theme="theme"
         @update:basemap="basemap = $event"
         @set-default="setDefaultBasemap"
         @reset-default="resetDefaultBasemap"
-        @toggle-graticule="graticuleVisible = !graticuleVisible"
         @reset-layers="resetThematicLayers"
       />
     </Drawer>
@@ -891,7 +914,7 @@ watch(candidates, (list) => {
     <!-- 4d. 桌面端地图画布最左下角：实时经纬度与缩放读数条（与比例尺共享 --hud-scale-left 与同一过渡曲线，完全同步滑动） -->
     <div
       data-hud="desktop-readout"
-      class="atlas-desktop-readout hidden desktop:flex fixed bottom-8.5 z-(--z-float) items-center gap-2 border border-line bg-map-label px-2.5 py-1 font-tech text-[13px] text-ink-secondary tabular-nums shadow-xs backdrop-blur-md"
+      class="atlas-desktop-readout hidden desktop:flex fixed bottom-1.5 z-(--z-float) items-center gap-2 border border-line bg-map-label px-2.5 py-1 font-tech text-[13px] text-ink-secondary tabular-nums shadow-xs backdrop-blur-md"
     >
       <span class="size-1.5 shrink-0 bg-signal" aria-hidden="true" />
       <span class="text-ink">{{ readout.position }}</span>
@@ -909,7 +932,7 @@ watch(candidates, (list) => {
       <TopBar class="min-w-0 flex-nowrap! gap-1! border border-line-strong bg-surface! px-2! py-2! text-ink! shadow-md [&>div]:gap-1!">
         <template #brand>
           <div class="min-w-0 border-l-3 border-signal pl-2">
-            <h1 class="truncate text-[clamp(14px,calc((100vw-232px)/9),18px)] font-bold leading-tight">寻找城市最后的黑夜</h1>
+            <h1 class="truncate text-[clamp(14px,calc((100vw-232px)/9),18px)] font-bold leading-tight">杭州夜光专题地图</h1>
             <p class="mt-1 truncate font-tech text-[13px] leading-tight text-ink-secondary">{{ modeShortLabel }} · {{ caption }}</p>
           </div>
         </template>
@@ -1016,10 +1039,10 @@ watch(candidates, (list) => {
           >
             统计
           </Button>
-          <Button size="md" grid-cell :aria-label="`核查，${candidates.length} 个候选区`" :variant="sheetSnap !== 'peek' && mobileTab === 'inspect' ? 'action' : 'control'"
+          <Button size="md" grid-cell :aria-label="`数据查询，${candidates.length} 个候选区`" :variant="sheetSnap !== 'peek' && mobileTab === 'inspect' ? 'action' : 'control'"
             @click="openMobileSection('inspect')"
           >
-            核查
+            查询
           </Button>
         </div>
       </div>
@@ -1027,7 +1050,7 @@ watch(candidates, (list) => {
       <!-- 展开区内容 -->
       <div v-show="sheetSnap !== 'peek'" class="atlas-scroll min-h-0 flex-1 overflow-y-auto p-3">
         <div class="mb-3 flex flex-wrap items-center justify-between gap-2 border-b border-line pb-3 text-ink-secondary">
-          <h2 class="shrink-0 border-l-4 border-signal pl-2 text-[22px] leading-tight font-bold text-ink">{{ { layers: '图层设置', legend: '图例', stats: '区域统计', inspect: '空间核查' }[mobileTab] }}</h2>
+          <h2 class="shrink-0 border-l-4 border-signal pl-2 text-[22px] leading-tight font-bold text-ink">{{ { layers: '图层设置', legend: '图例', stats: '区域统计', inspect: '空间数据查询' }[mobileTab] }}</h2>
           <Button size="sm" variant="light" @click="sheetSnap = 'peek'">收起</Button>
         </div>
 
@@ -1037,10 +1060,9 @@ watch(candidates, (list) => {
           :pair="pair"
           :year="year"
           :comparison="comparison"
-          :period-available="periodAvailable && period === catalog.defaultPair"
           :overlays="activeOverlays"
           :primary-visible="primaryVisible"
-          :layer-order="layerOrder"
+          :layer-order="availableLayers"
           :layer-opacities="layerOpacities"
           :candidate-count="candidates.length"
           @mode="mode = $event"
@@ -1049,7 +1071,7 @@ watch(candidates, (list) => {
           @compare="setComparison"
           @toggle="toggleOverlay"
           @toggle-primary="primaryVisible = !primaryVisible"
-          @reorder="layerOrder = $event"
+          @reorder="reorderAvailable"
           @layer-opacity="setLayerOpacity"
           @reset-layers="resetThematicLayers"
           @clear="overlays = []"
@@ -1098,14 +1120,6 @@ watch(candidates, (list) => {
       </div>
     </section>
 
-    <footer class="atlas-source-ticker hidden desktop:flex fixed inset-x-0 bottom-0 z-(--z-nav) h-7 items-center border-t border-line bg-surface font-tech text-ink-secondary">
-      <Marquee :duration="48" :show-toggle="false" class="atlas-ticker-track" aria-label="当前地图数据说明">
-        <span>目录版本 {{ catalog.version }} · 跨版本差值仅供探索</span>
-        <span>夜光 {{ caption }} · 生态参照 {{ catalog.landCoverYear }} 年</span>
-        <span v-for="[id, source] in sources" :key="id">{{ source.product }}</span>
-      </Marquee>
-    </footer>
-
     <!-- 移动端底图与地图设置弹窗 -->
     <AnimatedDialog
       v-model:open="showMobileSettings"
@@ -1121,12 +1135,9 @@ watch(candidates, (list) => {
         :basemap="basemap"
         :saved-default-basemap="savedDefaultBasemap"
         :env-default-basemap="defaultBasemap"
-        :graticule-visible="graticuleVisible"
-        :theme="theme"
         @update:basemap="basemap = $event"
         @set-default="setDefaultBasemap"
         @reset-default="resetDefaultBasemap"
-        @toggle-graticule="graticuleVisible = !graticuleVisible"
         @reset-layers="resetThematicLayers"
       />
     </AnimatedDialog>
@@ -1134,29 +1145,87 @@ watch(candidates, (list) => {
     <!-- 7. 数据说明与口径透明弹窗 -->
     <AnimatedDialog
       v-model:open="showAbout"
+      hide-project-name
+      :class-names="{ footer: 'hidden!' }"
       class-name="atlas-source-dialog"
       title="数据说明与制图口径"
       description="观测数据来源、空间基准与指标说明"
       width="min(38rem, 94vw)"
     >
       <div class="grid gap-3 text-sm leading-relaxed text-neutral-800">
-        <p class="border-l-3 border-signal bg-neutral-100 p-2.5 text-xs">
-          <strong>当前发布状态：</strong>
-          目录版本 {{ catalog.version }} · 跨版本差值仅供探索
-          <span v-if="catalog.updatedAt"> · 更新日期 {{ catalog.updatedAt }}</span>
-        </p>
-        <p v-if="catalog.analysis?.methodSummary" class="text-xs text-neutral-700">
-          <strong>分析方法：</strong>{{ catalog.analysis.methodSummary }}
-        </p>
-        <ul class="grid list-disc gap-1 pl-5 text-xs text-neutral-700">
-          <li>坐标系：矢量轮廓与点击位置采用 WGS84（EPSG:4326），底图与瓦片统一采用 Web Mercator（EPSG:3857）。</li>
-          <li>01/02 夜光图层：全期采用同一辐亮度单位（nW·cm⁻²·sr⁻¹）与固定色标断点，保证跨年与卷帘可比性。</li>
-          <li>03/04 生态参照：固定以 {{ catalog.landCoverYear }} 年 ESA WorldCover v200 为地类参照，避免跨算法年份误差分。</li>
-          <li>05 重点核查候选区：筛选结果作为待核查空间线索，需结合实地踏勘与灯光管理台账综合判定。</li>
-        </ul>
+        <p>夜光辐亮度及其差值的单位均为 nW·cm⁻²·sr⁻¹。</p>
+        <Accordion multiple>
+          <AccordionItem title="01　夜光分布 · 年度与月度">
+            <div class="grid gap-3 leading-relaxed">
+              <p><strong>年度观测</strong>　2013—2024 年共 12 期。通过 Google Earth Engine 获取地球观测组（EOG）的 VIIRS 年度夜光产品 VNL。2013—2021 年使用 V2.1，2022—2024 年使用 V2.2。</p>
+              <p><strong>年度裁切</strong>　选取掩膜后的平均辐亮度波段 average_masked，按像元中心是否落在杭州市参考界内进行裁切，得到 520 × 300 网格。−9999 表示无数据，零值可能来自背景掩膜。</p>
+              <p><strong>月度观测</strong>　2022 年 1 月至 2024 年 12 月共 36 期。使用经 Google Earth Engine 获取的 EOG VIIRS 月度 VCMSLCFG 产品。按像元中心裁切后为 571 × 332 网格，分辨率为 15 角秒。</p>
+              <p><strong>月度重建</strong>　每月有效观测至少 3 次的像元进入质控序列。对辐亮度加 1 后取自然对数，沿时间轴插补缺测值，首尾缺测采用端点延拓。再做两轮三角加权平滑，将对数空间的月际变化幅度限制在 0.4 以内。</p>
+              <p><strong>质量标记</strong>　月度栅格保留原始值、质控值、重建值、观测次数和质量标记。0 表示有效值未调整，1 表示缺测补齐，2 表示有效值经过平滑。播放使用重建估计值。月度与年度网格及背景处理不同。</p>
+            </div>
+          </AccordionItem>
+          <AccordionItem title="02　夜光变化与夜光对比">
+            <div class="grid gap-3 leading-relaxed">
+              <p><strong>年度差值</strong>　在第 01 层年度网格上逐像元计算后期辐亮度减去基期辐亮度。共 11 组相邻年份差值，另有 2024 年减 2013 年的全期差值。正值表示增亮，负值表示减弱。</p>
+              <p><strong>同月差值</strong>　使用月度栅格第 3 波段的重建值，按相同月份计算 2023 年减 2022 年、2024 年减 2023 年和 2024 年减 2022 年，共 36 组。均值仅统计两期均有有效重建值的像元。</p>
+              <p><strong>双期对比</strong>　左右两侧分别显示所选年份的年度夜光分布，沿用同一色标。</p>
+              <p><strong>版本差异</strong>　2021 年与 2022 年、2013 年与 2024 年的对比均涉及两个产品版本。两版数据未做同年校准。</p>
+            </div>
+          </AccordionItem>
+          <AccordionItem title="03　生态空间分布">
+            <div class="grid gap-3 leading-relaxed">
+              <p><strong>土地覆盖</strong>　采用欧洲空间局（ESA）2021 年 WorldCover v200，标称分辨率 10 米。拼接 N27E117、N27E120、N30E117 和 N30E120 四幅数据，再按杭州市域裁切，形成 28,523 × 16,532 的分类栅格。类别码 0 表示无数据。各年夜光均与这份 2021 年土地覆盖数据叠加。</p>
+              <p><strong>生态占比</strong>　将 10 米分类像元汇总到年度夜光网格。分别统计树木（10）、灌木（20）、草地（30）、永久水体（80）和草本湿地（90）的像元数，除以网格内全部有效地类像元数，再将五类比例相加。</p>
+            </div>
+          </AccordionItem>
+          <AccordionItem title="04　夜光—生态关系">
+            <div class="grid gap-3 leading-relaxed">
+              <p><strong>叠置方法</strong>　将第 03 层生态占比与 2024 年辐亮度、2024 年减 2013 年的差值、12 期年度峰值对齐。生态加权指数等于生态占比（0 至 1）乘以全期差值。地图分档依据生态占比、辐亮度增量和逐年峰值。</p>
+              <p><strong>分类规则</strong>　生态占比低于 50% 的网格归入非生态主导区，透明显示。其余网格按以下规则分类。</p>
+              <ul class="grid list-disc gap-1 pl-5">
+                <li>高度增亮 · 增量 ≥ 5.0</li>
+                <li>中度增亮 · 1.5 ≤ 增量 &lt; 5.0</li>
+                <li>轻度增亮 · 0.5 ≤ 增量 &lt; 1.5</li>
+                <li>持续低亮度 · 2013—2024 年每年辐亮度均低于 0.5</li>
+                <li>其他生态主导区 · 包括稳定中高亮度、年际波动和净变暗等情况</li>
+              </ul>
+              <p><strong>阈值依据</strong>　0.5 是项目采用的经验低亮度界线。生态主导区正增量的第 65 和第 90 百分位数约为 1.74 和 4.51，据此选用 1.5 和 5.0 分档。分类面积按 WGS84 椭球面积加权。</p>
+            </div>
+          </AccordionItem>
+          <AccordionItem title="05　重点候选区">
+            <div class="grid gap-3 leading-relaxed">
+              <p><strong>选点依据</strong>　从第 04 层第 1 至 5 类中查找至少含 10 个像元的连通斑块。中心像元和半径 1 千米范围内的生态占比均须达到 50%。按此规则选出 10 个样点，另保留 4 个历史手选案例，共 14 处。</p>
+              <p><strong>中心点与范围</strong>　以每个点为圆心生成半径 1 千米的分析缓冲区。点、面和属性表通过编号关联。缓冲区用于汇总周边地类。</p>
+              <p><strong>观测记录</strong>　提取 2013—2024 年中心像元辐亮度与 3 × 3 邻域均值，并统计缓冲区内 10 米地类构成。14 个中心点各有 36 个月的观测与重建序列，共 504 条。</p>
+            </div>
+          </AccordionItem>
+          <AccordionItem title="区域统计与单元点查">
+            <div class="grid gap-3 leading-relaxed">
+              <p><strong>区域统计</strong>　按所选年份组合和市、区县代码查询已发布的汇总结果。有效分析面积只涵盖可参与比较的区域。平均夜光变化汇总有效单元的后期减基期差值，生态增亮面积统计符合增亮条件的生态区域，面积单位为平方千米。</p>
+              <p><strong>单元点查</strong>　根据点击位置查询所在分析网格，显示该单元的生态构成与所选时段的夜光变化。候选区详情中的地类构成覆盖半径 1 千米的范围，两者统计范围不同。</p>
+            </div>
+          </AccordionItem>
+          <AccordionItem title="参考图层 · 水体、保护地与光源">
+            <div class="grid gap-3 leading-relaxed">
+              <p><strong>水体与水系</strong>　从 2021 年 WorldCover 提取编码 80 的永久水体，按 100 米尺度矢量化，保留原提取计数至少 25 的斑块，再按市域裁切，得到 125 个多边形。另有项目绘制的 5 条水系示意线。</p>
+              <p><strong>WDPA 保护地</strong>　采用 UNEP-WCMC 与 IUCN 的世界保护地数据库，经 Google Earth Engine 裁切得到天目山和西溪湿地两条记录。</p>
+              <p><strong>保护区（含示意）</strong>　共 6 个面，其中 2 个来自 WDPA，2 个由 WorldCover 水体范围外扩生成，另有 2 个示意边界。</p>
+              <p><strong>代表光源</strong>　项目选取 7 个代表点，提取 2013、2018、2022、2023、2024 年中心像元辐亮度，以及 2023、2024 年 3 × 3 邻域最大值。候选区中心点则来自第 05 层，两组点用途不同。</p>
+            </div>
+          </AccordionItem>
+          <AccordionItem title="底图、行政区与坐标转换">
+            <div class="grid gap-3 leading-relaxed">
+              <p><strong>在线底图</strong>　天地图矢量和天地图影像来自国家地理信息公共服务平台，分别叠加中文注记。切换底图只改变位置参照，夜光和地类数值取自专题数据。</p>
+              <p><strong>区县底图与参考界</strong>　杭州市界及 13 个区县参考界来自阿里云 DataV 的 330100 和 330100_full 数据。区县底图使用数据库发布的行政区轮廓及地名。</p>
+              <p><strong>空间基准</strong>　原始 DataV 市界和区县界由 GCJ-02 换算为 WGS84。专题栅格以 WGS84 经纬度（EPSG:4326）为基准，地图显示时投影至 Web Mercator（EPSG:3857），点查坐标转换回经度、纬度。</p>
+            </div>
+          </AccordionItem>
+        </Accordion>
         <div class="border-t border-neutral-300 pt-2">
           <p class="mb-1 font-tech text-xs font-semibold text-neutral-900 uppercase">数据来源</p>
           <ul class="grid list-disc gap-1 pl-5 text-xs">
+            <li><a class="underline" href="https://developers.google.com/earth-engine/datasets/catalog/NOAA_VIIRS_DNB_ANNUAL_V21" target="_blank" rel="noopener noreferrer">年度夜光 V2.1</a> · <a class="underline" href="https://developers.google.com/earth-engine/datasets/catalog/NOAA_VIIRS_DNB_ANNUAL_V22" target="_blank" rel="noopener noreferrer">年度夜光 V2.2</a></li>
+            <li><a class="underline" href="https://geo.datav.aliyun.com/areas_v3/bound/330100_full.json" target="_blank" rel="noopener noreferrer">DataV 杭州市区县参考界</a></li>
             <li v-for="[id, source] in sources" :key="id">
               <a v-if="source.url" :href="source.url" target="_blank" rel="noopener noreferrer" class="underline">{{ source.product }} · {{ source.name }}</a>
               <span v-else>{{ source.product }} · {{ source.name }}</span>
