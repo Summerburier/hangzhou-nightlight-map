@@ -44,10 +44,7 @@ const emit = defineEmits<{ changeRegion: [regionId: string] }>()
       </div>
     </div>
 
-    <div
-      class="grid gap-1.5"
-      :class="compact ? 'grid-cols-2' : 'grid-cols-2 desktop:grid-cols-4'"
-    >
+    <div class="grid grid-cols-1 gap-3">
       <Stat label="有效分析面积" unit="km²" size="sm">
         <RollingNumber
           v-if="stats"
