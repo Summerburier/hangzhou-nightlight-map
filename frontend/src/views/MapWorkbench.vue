@@ -15,7 +15,7 @@ import ButtonGroup from '../components/ui/controls/ButtonGroup.vue'
 import IconButton from '../components/ui/controls/IconButton.vue'
 import { Accordion, AccordionItem } from '../components/ui'
 import AnimatedDialog from '../components/ui/game/AnimatedDialog.vue'
-import { TopBar, SectionTitle } from '../components/ui'
+import { TopBar } from '../components/ui'
 import Drawer from '../components/ui/overlays/Drawer.vue'
 import Tooltip from '../components/ui/overlays/Tooltip.vue'
 import TooltipProvider from '../components/ui/overlays/TooltipProvider.vue'
@@ -156,7 +156,7 @@ function toggleTheme() {
 }
 
 // 右侧 OSM 风格图标轨展开的全高贴边抽屉（默认收起保持地图视野通透，点击对应图标展开）
-const rightPanel = ref<'legend' | 'inspector' | 'kpi' | 'settings' | null>(null)
+const rightPanel = ref<'inspector' | 'kpi' | 'settings' | null>(null)
 const inspectorOpen = computed({
   get: () => rightPanel.value === 'inspector',
   set: (v: boolean) => { rightPanel.value = v ? 'inspector' : null },
@@ -182,7 +182,7 @@ let dragStartY = 0
 let dragStartHeight = 0
 let sheetMoved = false
 
-function toggleRightPanel(panel: 'legend' | 'inspector' | 'kpi' | 'settings') {
+function toggleRightPanel(panel: 'inspector' | 'kpi' | 'settings') {
   rightPanel.value = rightPanel.value === panel ? null : panel
 }
 
@@ -192,7 +192,6 @@ const rightDrawerOpen = computed({
 })
 
 const rightDrawerTitle = computed(() => {
-  if (rightPanel.value === 'legend') return '图例'
   if (rightPanel.value === 'inspector') return '空间数据查询'
   if (rightPanel.value === 'kpi') return '区域统计'
   if (rightPanel.value === 'settings') return '地图与底图设置'
@@ -608,29 +607,9 @@ watch(candidates, (list) => {
           </Tooltip>
         </div>
 
-        <!-- 展开态：加大主标题 + 充裕间距搜索栏 + 错峰入场动效 -->
         <template v-else>
-          <header class="relative z-20 grid shrink-0 gap-3 border-b border-line bg-surface-raised pb-3">
-            <div class="relative flex items-center justify-between bg-action pr-2">
-              <SectionTitle variant="band" :level="1">杭州夜间灯光与生态空间专题地图</SectionTitle>
-              <Tooltip label="收起侧栏" side="right">
-                <IconButton variant="plain" size="md" class="group shrink-0 bg-transparent! text-on-action! hover:bg-black/10!" label="收起左侧边栏" @click="dockOpen = false">
-                  <svg
-                    viewBox="0 0 24 24"
-                    class="size-5 transition-transform duration-(--duration-base) ease-standard group-hover:rotate-90"
-                    fill="none"
-                    stroke="currentColor"
-                    stroke-width="2.1"
-                    stroke-linecap="square"
-                    aria-hidden="true"
-                  >
-                    <path d="M6 6 18 18M18 6 6 18" />
-                  </svg>
-                </IconButton>
-              </Tooltip>
-            </div>
-
-            <div class="relative z-20 mx-4 animate-shift-in [--shift-x:-8px] [animation-delay:75ms]">
+          <header class="relative z-20 flex shrink-0 items-center gap-2 border-b border-line bg-surface-raised p-3">
+            <div class="min-w-0 flex-1">
               <SearchBox
                 :candidates="candidates"
                 :regions="regions"
@@ -642,6 +621,21 @@ watch(candidates, (list) => {
                 @enable-candidates="ensureCandidatesEnabled"
               />
             </div>
+            <Tooltip label="收起侧栏" side="right">
+              <IconButton variant="control" size="md" class="group shrink-0" label="收起左侧边栏" @click="dockOpen = false">
+                <svg
+                  viewBox="0 0 24 24"
+                  class="size-5 transition-transform duration-(--duration-base) ease-standard group-hover:rotate-90"
+                  fill="none"
+                  stroke="currentColor"
+                  stroke-width="2.1"
+                  stroke-linecap="square"
+                  aria-hidden="true"
+                >
+                  <path d="M6 6 18 18M18 6 6 18" />
+                </svg>
+              </IconButton>
+            </Tooltip>
           </header>
 
           <div class="atlas-scroll relative z-0 grid min-h-0 flex-1 content-start gap-4 overflow-y-auto p-4">
@@ -725,27 +719,8 @@ watch(candidates, (list) => {
           </Tooltip>
         </ButtonGroup>
 
-        <!-- OSM 组 2：动态图例 / 空间数据查询 / 区域统计 / 分享 / 数据说明弹窗 -->
+        <!-- OSM 组 2：空间数据查询 / 区域统计 / 分享 / 数据说明弹窗 -->
         <ButtonGroup orientation="vertical" gap="sm" class="border border-line-strong bg-map-label p-1.5 shadow-md backdrop-blur-md" aria-label="数据标注与检视面板">
-          <Tooltip label="动态专题图例" side="left">
-            <IconButton
-              :variant="rightPanel === 'legend' ? 'accent' : 'control'"
-              size="md"
-              :pressed="rightPanel === 'legend'"
-              label="展开或收起动态图例"
-              @click="toggleRightPanel('legend')"
-            >
-              <svg viewBox="0 0 24 24" class="size-5" fill="none" stroke="currentColor" stroke-width="2.1" aria-hidden="true">
-                <rect x="3" y="4.5" width="4.5" height="4.5" fill="currentColor" stroke="none" />
-                <path d="M10.5 6.75h10.5" stroke-linecap="square" />
-                <rect x="3" y="10" width="4.5" height="4.5" fill="currentColor" stroke="none" />
-                <path d="M10.5 12.25h10.5" stroke-linecap="square" />
-                <rect x="3" y="15.5" width="4.5" height="4.5" fill="currentColor" stroke="none" />
-                <path d="M10.5 17.75h10.5" stroke-linecap="square" />
-              </svg>
-            </IconButton>
-          </Tooltip>
-
           <Tooltip :label="`空间数据查询 (${candidates.length})`" side="left">
             <IconButton
               :variant="rightPanel === 'inspector' ? 'accent' : 'control'"
@@ -857,11 +832,10 @@ watch(candidates, (list) => {
       data-hud="right-flyout"
       class="hidden desktop:flex"
     >
-      <p v-if="rightPanel === 'legend' || rightPanel === 'inspector'" class="mb-3 text-sm text-ink-secondary">{{ modeShortLabel }} · {{ rightPanel === 'inspector' ? inspectorCaption : caption }}</p>
-      <MapLegend v-if="rightPanel === 'legend'" :legends="displayedLayers" />
+      <p v-if="rightPanel === 'inspector'" class="mb-3 text-sm text-ink-secondary">{{ modeShortLabel }} · {{ inspectorCaption }}</p>
 
       <InspectorPanel :version="catalog.version"
-        v-else-if="rightPanel === 'inspector'"
+        v-if="rightPanel === 'inspector'"
         v-model:tab="inspectorTab"
         :candidates="candidates"
         :candidate-status="candidateStatus"
@@ -910,6 +884,14 @@ watch(candidates, (list) => {
         @reset-layers="resetThematicLayers"
       />
     </Drawer>
+
+    <aside
+      v-if="displayedLayers.length"
+      aria-label="地图图例"
+      class="atlas-scroll fixed bottom-18 left-(--hud-scale-left) z-(--z-float) hidden max-h-[min(46dvh,26rem)] w-56 overflow-y-auto overscroll-contain shadow-md transition-[left] duration-(--duration-base) ease-exit desktop:block"
+    >
+      <MapLegend :legends="displayedLayers" class="gap-1! [&>div]:gap-1.5 [&>div]:p-2 [&_strong]:text-base [&_ul]:gap-0.5 [&_li]:gap-2" />
+    </aside>
 
     <!-- 4d. 桌面端地图画布最左下角：实时经纬度与缩放读数条（与比例尺共享 --hud-scale-left 与同一过渡曲线，完全同步滑动） -->
     <div
