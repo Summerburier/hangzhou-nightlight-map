@@ -1,6 +1,6 @@
 <script setup lang="ts">
 import { computed, onBeforeUnmount, ref } from 'vue'
-import { references, defaultLayerOpacities, modes, overlays as overlayOptions } from '../../config/map'
+import { isReferenceLayer, references, defaultLayerOpacities, modes, overlays as overlayOptions } from '../../config/map'
 import type { LayerId, MapCatalog, MapMode, ThematicStackId, YearPair } from '../../types/map'
 import TimeSeries from './TimeSeries.vue'
 import type { MonthlyFrame } from '../../types/map'
@@ -101,6 +101,10 @@ function stackLayerMeta(id: ThematicStackId): StackLayerMeta {
       checked: props.primaryVisible,
     }
   }
+  if (isReferenceLayer(id)) {
+    const refLayer = references.find(entry => entry.file === id.slice(4))!
+    return { id, name: refLayer.name, color: refLayer.color, checked: true, tip: refLayer.name }
+  }
   const overlay = overlayOptions.find((entry) => entry.id === id)!
   let tip = overlay.detail
   if (overlay.id === 'land-cover') {
@@ -124,6 +128,10 @@ const stackItems = computed(() => props.layerOrder.map((id) => stackLayerMeta(id
 function toggleLayer(meta: StackLayerMeta) {
   if (meta.id === 'primary-light') {
     emit('togglePrimary')
+    return
+  }
+  if (isReferenceLayer(meta.id)) {
+    referenceFiles.value = referenceFiles.value.filter(file => file !== meta.id.slice(4))
     return
   }
   emit('toggle', meta.id)
@@ -188,6 +196,7 @@ function finishDrag(commit: boolean) {
   if (!commit) return
   const insertAt = drag.dropSlot > drag.fromIndex ? drag.dropSlot - 1 : drag.dropSlot
   if (insertAt !== drag.fromIndex) {
+    if (props.layerOrder[drag.fromIndex] !== drag.id) return
     const next = [...props.layerOrder]
     const [moved] = next.splice(drag.fromIndex, 1)
     if (!moved) return

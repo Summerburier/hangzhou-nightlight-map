@@ -506,7 +506,6 @@ function syncReferences() {
     }
     if (!visible) continue
     const layer = new VectorLayer({
-      zIndex: 54,
       source: file === districtFile ? districts : new VectorSource({
         format: new GeoJSON(),
         url: resolveAssetUrl(`/data/${props.catalog.version}/${file}.geojson`),
@@ -518,8 +517,10 @@ function syncReferences() {
       }),
     })
     referenceLayers.set(file,layer)
+    stackLayers[`ref:${file}`] = [layer]
     map.addLayer(layer)
   }
+  applyStackOrderAndOpacity()
 }
 watch(() => props.referenceFiles, syncReferences)
 

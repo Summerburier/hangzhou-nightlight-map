@@ -24,6 +24,7 @@ import {
   defaultBasemap,
   defaultLayerOpacities,
   defaultLayerOrder,
+  isReferenceLayer,
   readSavedDefaultBasemap,
   resolveInitialBasemap,
   saveDefaultBasemap,
@@ -214,6 +215,7 @@ const availableLayers = computed(() => {
   const primary = mode.value === 'change' ? 'night-light-change' : 'night-lights'
   const hasAnalysis = periodAvailable.value && period.value === catalog.value.defaultPair
   return layerOrder.value.filter((id) => {
+    if (isReferenceLayer(id)) return referenceFiles.value.includes(id.slice(4))
     if (id === 'primary-light' && frame.value) return true
     if (id !== 'primary-light' && id !== 'land-cover' && !hasAnalysis) return false
     const source = id === 'primary-light' ? primary : id
@@ -262,7 +264,7 @@ const displayedLayers = computed(() => {
       const legend = layer && catalog.value.legends[layer.legendId]
       return layer && legend ? [{ id: layer.id, name: layer.name, legend }] : []
     }
-    if (!activeOverlays.value.includes(stackId)) return []
+    if (isReferenceLayer(stackId) || !activeOverlays.value.includes(stackId)) return []
     const layer = catalog.value.layers.find((entry) => entry.id === stackId)
     const legend = layer && catalog.value.legends[layer.legendId]
     return layer && legend ? [{ id: layer.id, name: layer.name, legend }] : []
@@ -902,8 +904,6 @@ watch(candidates, (list) => {
       <span class="text-ink">{{ readout.position }}</span>
       <span aria-hidden="true">·</span>
       <span class="text-accent-ink">{{ readout.zoom }}</span>
-      <span v-if="catalog.updatedAt" aria-hidden="true" class="hidden min-[80rem]:inline">·</span>
-      <span v-if="catalog.updatedAt" class="hidden min-[80rem]:inline">更新 {{ catalog.updatedAt }}</span>
     </div>
 
     <!-- 5. 移动端与平板端 (< 1024px)：顶部极简悬浮栏 -->

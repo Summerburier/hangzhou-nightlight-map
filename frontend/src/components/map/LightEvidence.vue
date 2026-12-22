@@ -72,7 +72,7 @@ const means = computed(() => {
 <style scoped>
 .monthly-readings {
   display: grid;
-  grid-template-columns: repeat(auto-fit, minmax(min(100%, 5.5rem), 1fr));
+  grid-template-columns: repeat(3, minmax(0, 1fr));
   gap: 0.5rem;
   padding: 0;
   margin-top: 0.5rem;
@@ -83,9 +83,10 @@ const means = computed(() => {
   padding: 0;
   border: 0;
 }
+.monthly-readings :deep(dt),
 .monthly-readings :deep(dd) {
-  max-width: 100%;
-  overflow-wrap: anywhere;
+  font-size: 13px;
+  white-space: nowrap;
   text-align: left;
 }
 .readings {
