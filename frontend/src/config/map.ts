@@ -5,22 +5,7 @@ export const BASEMAP_STORAGE_KEY = 'atlas-default-basemap'
 export const hasTiandituToken = appEnv.hasTiandituToken
 export const defaultBasemap = appEnv.defaultBasemap
 
-export const references = [
-  {file:'hangzhou_datav_districts_reference', name:'区县参考界', color:'#b9c6e4'},
-  {file:'hangzhou_worldcover_water_2021_100m', name:'水体 · 2021', color:'#38bdf8'},
-  {file:'hangzhou_waterways_schematic', name:'水系示意', color:'#60a5fa'},
-  {file:'hangzhou_wdpa_polygons', name:'WDPA 保护地', color:'#22c55e'},
-  {file:'hangzhou_protected_areas_classified_20261203', name:'保护区（含示意）', color:'#5eead4'},
-  {file:'hangzhou_light_sources_verified_20261203', name:'代表光源', color:'#ffb14c'},
-  {file:'inspection_candidates_20261203', name:'候选区中心点', color:'#f472b6'},
-]
-
-export function isReferenceLayer(id: ThematicStackId): id is `ref:${string}` {
-  return id.startsWith('ref:')
-}
-
 export const defaultLayerOrder: ThematicStackId[] = [
-  ...references.map(({ file }) => `ref:${file}` as const).reverse(),
   'candidate-zones',
   'primary-light',
   'light-ecology-overlap',
@@ -28,7 +13,6 @@ export const defaultLayerOrder: ThematicStackId[] = [
 ]
 
 export const defaultLayerOpacities: Record<ThematicStackId, number> = {
-  ...Object.fromEntries(references.map(({ file }) => [`ref:${file}`, 100])),
   'candidate-zones': 100,
   'primary-light': 72,
   'light-ecology-overlap': 75,
@@ -95,3 +79,13 @@ export const ecologicalClassLabels: Record<number, { name: string; color: string
 }
 
 export const swipeLimits = { min: 4, max: 96 }
+
+export const references = [
+  {file:'hangzhou_datav_districts_reference', name:'区县参考界', color:'#b9c6e4'},
+  {file:'hangzhou_worldcover_water_2021_100m', name:'水体 · 2021', color:'#38bdf8'},
+  {file:'hangzhou_waterways_schematic', name:'水系示意', color:'#60a5fa'},
+  {file:'hangzhou_wdpa_polygons', name:'WDPA 保护地', color:'#22c55e'},
+  {file:'hangzhou_protected_areas_classified_20261203', name:'保护区（含示意）', color:'#5eead4'},
+  {file:'hangzhou_light_sources_verified_20261203', name:'代表光源', color:'#ffb14c'},
+  {file:'inspection_candidates_20261203', name:'候选区中心点', color:'#f472b6'},
+]

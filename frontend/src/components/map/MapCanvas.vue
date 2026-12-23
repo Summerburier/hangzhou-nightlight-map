@@ -498,14 +498,19 @@ const referenceLayers = new globalThis.Map<string, BaseLayer>()
 function syncReferences() {
   if (!map) return
   for (const {file, color} of references) {
-    const visible = props.referenceFiles.includes(file)
+    const rank = props.referenceFiles.indexOf(file)
+    const visible = rank >= 0
+    // 专题图层使用 20–27，参考图层始终位于其上、标注之下。
+    const zIndex = 54 - rank
     const existing = referenceLayers.get(file)
     if (existing) {
+      if (visible) existing.setZIndex(zIndex)
       existing.setVisible(visible)
       continue
     }
     if (!visible) continue
     const layer = new VectorLayer({
+      zIndex,
       source: file === districtFile ? districts : new VectorSource({
         format: new GeoJSON(),
         url: resolveAssetUrl(`/data/${props.catalog.version}/${file}.geojson`),
@@ -517,10 +522,8 @@ function syncReferences() {
       }),
     })
     referenceLayers.set(file,layer)
-    stackLayers[`ref:${file}`] = [layer]
     map.addLayer(layer)
   }
-  applyStackOrderAndOpacity()
 }
 watch(() => props.referenceFiles, syncReferences)
 

@@ -1,6 +1,6 @@
 <script setup lang="ts">
 import { computed, onBeforeUnmount, ref } from 'vue'
-import { isReferenceLayer, references, defaultLayerOpacities, modes, overlays as overlayOptions } from '../../config/map'
+import { references, defaultLayerOpacities, modes, overlays as overlayOptions } from '../../config/map'
 import type { LayerId, MapCatalog, MapMode, ThematicStackId, YearPair } from '../../types/map'
 import TimeSeries from './TimeSeries.vue'
 import type { MonthlyFrame } from '../../types/map'
@@ -11,6 +11,8 @@ import Select from '../ui/controls/Select.vue'
 import Slider from '../ui/controls/Slider.vue'
 import Tooltip from '../ui/overlays/Tooltip.vue'
 
+const referenceOrder = defineModel<typeof references>('referenceOrder', { required: true })
+const referenceList = ref<HTMLElement>()
 const referenceFiles = defineModel<string[]>('referenceFiles', { required: true })
 const props = defineProps<{
   catalog: MapCatalog
@@ -48,7 +50,8 @@ const expandedLayers = ref<Record<ThematicStackId, boolean>>({
 })
 
 interface ActiveDrag {
-  id: ThematicStackId
+  group: "reference" | "thematic"
+  id: string
   fromIndex: number
   name: string
   color: string
@@ -101,10 +104,6 @@ function stackLayerMeta(id: ThematicStackId): StackLayerMeta {
       checked: props.primaryVisible,
     }
   }
-  if (isReferenceLayer(id)) {
-    const refLayer = references.find(entry => entry.file === id.slice(4))!
-    return { id, name: refLayer.name, color: refLayer.color, checked: true, tip: refLayer.name }
-  }
   const overlay = overlayOptions.find((entry) => entry.id === id)!
   let tip = overlay.detail
   if (overlay.id === 'land-cover') {
@@ -128,10 +127,6 @@ const stackItems = computed(() => props.layerOrder.map((id) => stackLayerMeta(id
 function toggleLayer(meta: StackLayerMeta) {
   if (meta.id === 'primary-light') {
     emit('togglePrimary')
-    return
-  }
-  if (isReferenceLayer(meta.id)) {
-    referenceFiles.value = referenceFiles.value.filter(file => file !== meta.id.slice(4))
     return
   }
   emit('toggle', meta.id)
@@ -158,7 +153,8 @@ function onWindowPointerMove(event: PointerEvent) {
   if (!drag || event.pointerId !== drag.pointerId) return
   drag.top = event.clientY - drag.offsetY
 
-  const rows = Array.from(listEl.value?.querySelectorAll<HTMLElement>('[data-layer-id]') ?? [])
+  const list = drag.group === 'reference' ? referenceList : listEl
+  const rows = Array.from(list.value?.querySelectorAll<HTMLElement>('[data-layer-id]') ?? [])
   let slot = rows.length
   for (let i = 0; i < rows.length; i++) {
     const rect = rows[i]!.getBoundingClientRect()
@@ -196,6 +192,14 @@ function finishDrag(commit: boolean) {
   if (!commit) return
   const insertAt = drag.dropSlot > drag.fromIndex ? drag.dropSlot - 1 : drag.dropSlot
   if (insertAt !== drag.fromIndex) {
+    if (drag.group === 'reference') {
+      const next = [...referenceOrder.value]
+      const [moved] = next.splice(drag.fromIndex, 1)
+      if (!moved || moved.file !== drag.id) return
+      next.splice(insertAt, 0, moved)
+      referenceOrder.value = next
+      return
+    }
     if (props.layerOrder[drag.fromIndex] !== drag.id) return
     const next = [...props.layerOrder]
     const [moved] = next.splice(drag.fromIndex, 1)
@@ -205,7 +209,7 @@ function finishDrag(commit: boolean) {
   }
 }
 
-function startLayerDrag(item: StackLayerMeta, index: number, event: PointerEvent) {
+function startLayerDrag(item: StackLayerMeta | typeof references[number], index: number, event: PointerEvent) {
   if (event.button !== 0 || activeDrag.value) return
   const rowEl = (event.currentTarget as HTMLElement | null)?.closest<HTMLElement>('[data-layer-id]')
   if (!rowEl) return
@@ -218,7 +222,8 @@ function startLayerDrag(item: StackLayerMeta, index: number, event: PointerEvent
   document.body.style.userSelect = 'none'
 
   activeDrag.value = {
-    id: item.id,
+    group: 'file' in item ? 'reference' : 'thematic',
+    id: 'file' in item ? item.file : item.id,
     fromIndex: index,
     name: item.name,
     color: item.color,
@@ -306,7 +311,7 @@ function startLayerDrag(item: StackLayerMeta, index: number, event: PointerEvent
         >
           <!-- PS / ArcGIS 插入引导线（上方） -->
           <div
-            v-if="showLineBefore(index)"
+            v-if="activeDrag?.group === 'thematic' && showLineBefore(index)"
             class="pointer-events-none absolute -top-1.5 right-0 left-0 z-20 flex items-center"
             aria-hidden="true"
           >
@@ -415,7 +420,7 @@ function startLayerDrag(item: StackLayerMeta, index: number, event: PointerEvent
 
           <!-- PS / ArcGIS 插入引导线（最末行下方） -->
           <div
-            v-if="showLineAfter(index)"
+            v-if="activeDrag?.group === 'thematic' && showLineAfter(index)"
             class="pointer-events-none absolute right-0 -bottom-1.5 left-0 z-20 flex items-center"
             aria-hidden="true"
           >
@@ -427,11 +432,32 @@ function startLayerDrag(item: StackLayerMeta, index: number, event: PointerEvent
     </div>
 
     <AccordionItem :title="`参考图层 · ${referenceFiles.length} / ${references.length}`">
-      <div class="grid gap-2">
-        <Checkbox v-for="entry in references" :key="entry.file" :model-value="referenceFiles.includes(entry.file)"
-          @update:model-value="checked => referenceFiles = checked ? [...referenceFiles, entry.file] : referenceFiles.filter(file => file !== entry.file)">
-          <span class="size-2" :style="{background:entry.color}"></span>{{ entry.name }}
-        </Checkbox>
+      <div ref="referenceList" class="grid gap-1" role="list" aria-label="参考图层叠放顺序">
+        <div v-for="(entry, index) in referenceOrder" :key="entry.file" :data-layer-id="entry.file"
+          role="listitem" class="flex items-center gap-2 border-y-2 border-transparent"
+          :class="{
+            'opacity-50': activeDrag?.id === entry.file,
+            'border-t-signal!': activeDrag?.group === 'reference' && showLineBefore(index),
+            'border-b-signal!': activeDrag?.group === 'reference' && index === referenceOrder.length - 1 && showLineBefore(index + 1),
+          }">
+           <IconButton size="sm" class="touch-none cursor-grab" label="拖拽调整参考图层顺序"
+            title="按住拖动调整图层上下顺序"
+            @pointerdown="startLayerDrag(entry, index, $event)"
+           >
+            <svg viewBox="0 0 12 16" class="h-3.5 w-2.5" fill="currentColor" aria-hidden="true">
+              <circle cx="3" cy="3" r="1.2" />
+              <circle cx="9" cy="3" r="1.2" />
+              <circle cx="3" cy="8" r="1.2" />
+              <circle cx="9" cy="8" r="1.2" />
+              <circle cx="3" cy="13" r="1.2" />
+              <circle cx="9" cy="13" r="1.2" />
+            </svg>
+           </IconButton>
+          <Checkbox :model-value="referenceFiles.includes(entry.file)"
+            @update:model-value="checked => referenceFiles = checked ? [...referenceFiles, entry.file] : referenceFiles.filter(file => file !== entry.file)">
+            <span class="size-2" :style="{background:entry.color}"></span>{{ entry.name }}
+          </Checkbox>
+        </div>
       </div>
     </AccordionItem>
     <!-- 拖拽时跟随指针的完全不透明图层幽灵条（杜绝系统默认半透明残影与光标闪烁） -->

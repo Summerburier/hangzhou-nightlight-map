@@ -24,7 +24,7 @@ import {
   defaultBasemap,
   defaultLayerOpacities,
   defaultLayerOrder,
-  isReferenceLayer,
+  references,
   readSavedDefaultBasemap,
   resolveInitialBasemap,
   saveDefaultBasemap,
@@ -84,6 +84,10 @@ onScopeDispose(() => narrowToolbar.removeEventListener('change', syncToolbarSize
 const props = defineProps<{ published: MapCatalog }>()
 const catalog = shallowRef(props.published)
 const referenceFiles = ref<string[]>([])
+const referenceOrder = ref([...references])
+const visibleReferences = computed(() => referenceOrder.value
+  .filter(entry => referenceFiles.value.includes(entry.file))
+  .map(entry => entry.file))
 const frame = shallowRef(props.published.frames?.find(item =>
   item.filename === new URLSearchParams(location.search).get('frame') &&
   ((urlInit.mode === 'change' && item.group === 'difference') || (urlInit.mode === 'annual' && item.group === 'monthly'))
@@ -215,7 +219,6 @@ const availableLayers = computed(() => {
   const primary = mode.value === 'change' ? 'night-light-change' : 'night-lights'
   const hasAnalysis = periodAvailable.value && period.value === catalog.value.defaultPair
   return layerOrder.value.filter((id) => {
-    if (isReferenceLayer(id)) return referenceFiles.value.includes(id.slice(4))
     if (id === 'primary-light' && frame.value) return true
     if (id !== 'primary-light' && id !== 'land-cover' && !hasAnalysis) return false
     const source = id === 'primary-light' ? primary : id
@@ -264,7 +267,7 @@ const displayedLayers = computed(() => {
       const legend = layer && catalog.value.legends[layer.legendId]
       return layer && legend ? [{ id: layer.id, name: layer.name, legend }] : []
     }
-    if (isReferenceLayer(stackId) || !activeOverlays.value.includes(stackId)) return []
+    if (!activeOverlays.value.includes(stackId)) return []
     const layer = catalog.value.layers.find((entry) => entry.id === stackId)
     const legend = layer && catalog.value.legends[layer.legendId]
     return layer && legend ? [{ id: layer.id, name: layer.name, legend }] : []
@@ -546,7 +549,7 @@ watch(candidates, (list) => {
       aria-label="杭州夜间灯光与生态空间交互地图工作台"
     >
     <!-- 1. 全画布主视图（100vw × 100dvh） -->
-    <MapCanvas :reference-files="referenceFiles" :frame="frame"
+    <MapCanvas :reference-files="visibleReferences" :frame="frame"
       ref="canvas"
       :catalog="catalog"
       :basemap="basemap"
@@ -641,7 +644,7 @@ watch(candidates, (list) => {
           </header>
 
           <div class="atlas-scroll relative z-0 grid min-h-0 flex-1 content-start gap-4 overflow-y-auto p-4">
-            <LayerPanel v-model:reference-files="referenceFiles" :frame="frame" @frame="frame = $event" :catalog="catalog"
+            <LayerPanel v-model:reference-order="referenceOrder" v-model:reference-files="referenceFiles" :frame="frame" @frame="frame = $event" :catalog="catalog"
               :mode="mode"
               :pair="pair"
               :year="year"
@@ -890,7 +893,8 @@ watch(candidates, (list) => {
     <aside
       v-if="displayedLayers.length"
       aria-label="地图图例"
-      class="atlas-scroll fixed bottom-18 left-(--hud-scale-left) z-(--z-float) hidden max-h-[min(46dvh,26rem)] w-56 overflow-y-auto overscroll-contain shadow-md transition-[left] duration-(--duration-base) ease-exit desktop:block"
+      class="atlas-scroll fixed bottom-18 z-(--z-float) hidden max-h-[min(46dvh,26rem)] w-56 overflow-y-auto overscroll-contain shadow-md transition-[right] duration-(--duration-base) ease-exit desktop:block"
+      :class="rightDrawerOpen ? 'right-[26rem] min-[80rem]:right-[27.5rem]' : 'right-20'"
     >
       <MapLegend :legends="displayedLayers" class="gap-1! [&>div]:gap-1.5 [&>div]:p-2 [&_strong]:text-base [&_ul]:gap-0.5 [&_li]:gap-2" />
     </aside>
@@ -1036,7 +1040,7 @@ watch(candidates, (list) => {
           <Button size="sm" variant="light" @click="sheetSnap = 'peek'">收起</Button>
         </div>
 
-        <LayerPanel v-model:reference-files="referenceFiles" :frame="frame" @frame="frame = $event" v-if="mobileTab === 'layers'"
+        <LayerPanel v-model:reference-order="referenceOrder" v-model:reference-files="referenceFiles" :frame="frame" @frame="frame = $event" v-if="mobileTab === 'layers'"
           :catalog="catalog"
           :mode="mode"
           :pair="pair"

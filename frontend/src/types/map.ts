@@ -1,6 +1,6 @@
 export type MapMode = 'change' | 'compare' | 'annual'
 export type BasemapId = 'tianditu' | 'tianditu-img' | 'offline'
-export type ThematicStackId = `ref:${string}` | 'candidate-zones' | 'primary-light' | 'light-ecology-overlap' | 'land-cover'
+export type ThematicStackId = 'candidate-zones' | 'primary-light' | 'light-ecology-overlap' | 'land-cover'
 export type LayerId =
   | 'night-lights'
   | 'night-light-change'
